@@ -4,21 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Intonazione per il coro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#7a2e3a">
 <meta name="claude:search" content="Un solo spartito per dare l'intonazione a un coro misto. Si tocca la chiave per scegliere la tonalità e si tocca la nota di ogni voce per cambiarla. Un pulsante fa ascoltare le note di partenza.">
 <style>
 :root{--bg:#f6f3ee;--card:#fff;--ink:#222a35;--line:#ddd6cb;--acc:#7a2e3a;--on:#fff}
 @media(prefers-color-scheme:dark){:root{--bg:#14161b;--card:#1e222a;--ink:#eceae6;--line:#353a45;--acc:#e59aa4;--on:#27141a}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 system-ui,sans-serif}
-main{max-width:520px;margin:auto;padding:12px}
+main{max-width:520px;margin:auto;padding:8px 12px}
 h1{font:600 1.35rem/44px Georgia,serif;margin:0 0 4px;padding:0 48px;text-align:center}
 p{margin:6px 0 10px;text-align:center}
 #staff{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;touch-action:manipulation}
 #staff{user-select:none;-webkit-user-select:none}
 #staff [data-pick]{cursor:pointer;outline-color:var(--acc)}
 button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:50px;cursor:pointer;touch-action:manipulation}
-.main,#go{width:100%;margin-top:10px;font-weight:600;min-height:56px}
-.main{background:var(--acc);color:var(--on);border:0;min-height:64px}
+.main,#go{width:100%;margin-top:8px;font-weight:600;min-height:50px}
+.main{background:var(--acc);color:var(--on);border:0;min-height:58px}
 dialog{width:min(94vw,440px);max-height:85vh;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px}
 dialog::backdrop{background:#0008}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
@@ -39,22 +43,23 @@ h2{font-size:1.05rem;margin:4px 0 8px}
 </div>
 <p data-t="help"></p>
 <svg id="staff" viewBox="0 0 360 266" aria-label="Spartito con le note delle quattro voci"></svg>
-<p id="msg" role="status" style="color:var(--acc);margin:6px 0 0"></p>
-<p style="margin:12px 0 6px" data-t="who"></p>
+<div class="two" style="margin-top:8px"><button id="down" data-t="down"></button><button id="up" data-t="up"></button></div>
+<p id="msg" role="status" style="color:var(--acc);margin:0"></p>
+<p style="margin:8px 0 6px" data-t="who"></p>
 <div id="who" class="two"></div>
 <button id="chord" class="main" data-t="chord"></button>
 <button id="go" data-t="seq"></button>
-<p style="margin:16px 0 6px" data-t="solo"></p>
+<p style="margin:10px 0 6px" data-t="solo"></p>
 <div id="solo"></div>
 </main>
 <dialog id="dlg"></dialog>
 <script>
 const TXT={
-  sl:{app:'Intonacija za zbor',staff:'Notni zapis s toni štirih glasov',help:'<b>Ključ</b>: tonaliteta. Noto <b>povleci</b> ali se je dotakni.',
+  sl:{down:'▼ Nižje',up:'▲ Višje',limit:'Dlje ne gre.',app:'Intonacija za zbor',staff:'Notni zapis s toni štirih glasov',help:'<b>Ključ</b>: tonaliteta. Noto <b>povleci</b> ali se je dotakni.',
     who:'Kdo poje v akordu:',chord:'▶ Zaigraj akord',seq:'▶ Glasovi drug za drugim, nato akord',solo:'Poslušaj samo en glas:',
     voice:['Bas','Tenor','Alt','Sopran'],major:'Durove tonalitete',minor:'Molove tonalitete',note:v=>'Ton za '+v.toLowerCase()+' (od najnižjega do najvišjega)',
     close:'Zapri',none:'Izberi vsaj en glas.',blocked:'Telefon je blokiral zvok',key:'Izberi tonaliteto',change:'Spremeni ton',mlang:'Jezik',mnotes:'Imena not'},
-  it:{app:'Intonazione per il coro',staff:'Spartito con le note delle quattro voci',help:'<b>Chiave</b>: tonalità. <b>Trascina</b> una nota o toccala.',
+  it:{down:'▼ Più basso',up:'▲ Più alto',limit:'Oltre non si può andare.',app:'Intonazione per il coro',staff:'Spartito con le note delle quattro voci',help:'<b>Chiave</b>: tonalità. <b>Trascina</b> una nota o toccala.',
     who:"Chi suona nell'accordo:",chord:"▶ Suona l'accordo",seq:"▶ Una voce dopo l'altra, poi l'accordo",solo:'Ascolta una voce sola:',
     voice:['Bassi','Tenori','Contralti','Soprani'],major:'Tonalità maggiori',minor:'Tonalità minori',note:v=>'Nota per i '+v.toLowerCase()+" (dal grave all'acuto)",
     close:'Chiudi',none:'Scegli almeno una voce.',blocked:'Il telefono ha bloccato il suono',key:'Scegli la tonalità',change:'Cambia la nota',mlang:'Lingua',mnotes:'Nomi delle note'}
@@ -107,6 +112,23 @@ const save=()=>{try{localStorage.setItem('coro-semplice',JSON.stringify(st))}cat
 const midi=([d,a])=>12*(Math.floor(d/7)+1)+NAT[d%7]+a;
 const nname=([d,a])=>spellName(d%7,a);
 const yT=d=>100-(d-30)*6,yB=d=>190-(d-18)*6;
+
+// sposta tonalità e note di un semitono (s = 1 o -1), mantenendo l'accordo com'è
+function shift(s){
+  let k=st.k+7*s;while(k>6)k-=12;while(k<-5)k+=12;
+  const step=(tonic(k,st.minor)-tonic(st.k,st.minor)+10)%7-3;
+  const n=st.n.map(note=>{
+    const m=midi(note)+s;let d=note[0]+step,a=m-midi([d,0]);
+    while(a>1)a=m-midi([++d,0]);
+    while(a<-1)a=m-midi([--d,0]);
+    return [d,a];
+  });
+  // stessa estensione dell'elenco delle note
+  if(n.some((x,i)=>{const off=midi(x)-midi([BASE[i],0]);return off<-3||off>19})){$('msg').textContent=T().limit;return}
+  st={...st,k,n};save();$('msg').textContent='';draw();
+}
+$('down').onclick=()=>shift(-1);
+$('up').onclick=()=>shift(1);
 
 let playing=-1;
 function draw(){
@@ -288,6 +310,7 @@ $('gear').onclick=()=>{const m=$('menu');m.hidden=!m.hidden;$('gear').setAttribu
 $('lang').onchange=()=>{lang=$('lang').value;try{localStorage.setItem('coro-lingua',lang)}catch{}translate()};
 $('notes').onchange=()=>{notation=$('notes').value;try{localStorage.setItem('coro-note',notation)}catch{}translate()};
 translate();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
