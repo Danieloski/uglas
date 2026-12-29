@@ -28,7 +28,7 @@ dialog::backdrop{background:#0008}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .grid .on{background:var(--acc);color:var(--on)}
 h2{font-size:1.05rem;margin:4px 0 8px}
-#menu[hidden]{display:none}#menu{margin-top:8px;display:flex;gap:8px;font-size:.85rem}#menu label{flex:1;min-width:0}
+#menu[hidden]{display:none}#menu{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;font-size:.85rem}#menu label{flex:1 1 40%;min-width:0}
 #menu select{width:100%;font:inherit;font-size:1rem;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:4px 8px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #solo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#solo button{font-size:.8rem;padding:0 2px}
@@ -40,6 +40,7 @@ h2{font-size:1.05rem;margin:4px 0 8px}
 <div id="menu" hidden>
 <label><span data-t="mlang"></span><select id="lang"><option value="sl">Slovenščina</option><option value="it">Italiano</option></select></label>
 <label><span data-t="mnotes"></span><select id="notes"><option value="solfa">Do Re Mi</option><option value="letters">C D E</option></select></label>
+<label><span data-t="msound"></span><select id="timbre"><option value="organ"></option><option value="piano"></option><option value="flute"></option><option value="strings"></option></select></label>
 </div>
 <p data-t="help"></p>
 <svg id="staff" viewBox="0 0 360 266" aria-label="Spartito con le note delle quattro voci"></svg>
@@ -55,11 +56,11 @@ h2{font-size:1.05rem;margin:4px 0 8px}
 <dialog id="dlg"></dialog>
 <script>
 const TXT={
-  sl:{down:'▼ Nižje',up:'▲ Višje',limit:'Dlje ne gre.',app:'Intonacija za zbor',staff:'Notni zapis s toni štirih glasov',help:'<b>Ključ</b>: tonaliteta. Noto <b>povleci</b> ali se je dotakni.',
+  sl:{msound:'Zvok',sounds:{organ:'Orgle',piano:'Klavir',flute:'Flavta',strings:'Godala'},down:'▼ Nižje',up:'▲ Višje',limit:'Dlje ne gre.',app:'Intonacija za zbor',staff:'Notni zapis s toni štirih glasov',help:'<b>Ključ</b>: tonaliteta. Noto <b>povleci</b> ali se je dotakni.',
     who:'Kdo poje v akordu:',chord:'▶ Zaigraj akord',seq:'▶ Glasovi drug za drugim, nato akord',solo:'Poslušaj samo en glas:',
     voice:['Bas','Tenor','Alt','Sopran'],major:'Durove tonalitete',minor:'Molove tonalitete',note:v=>'Ton za '+v.toLowerCase()+' (od najnižjega do najvišjega)',
     close:'Zapri',none:'Izberi vsaj en glas.',blocked:'Telefon je blokiral zvok',key:'Izberi tonaliteto',change:'Spremeni ton',mlang:'Jezik',mnotes:'Imena not'},
-  it:{down:'▼ Più basso',up:'▲ Più alto',limit:'Oltre non si può andare.',app:'Intonazione per il coro',staff:'Spartito con le note delle quattro voci',help:'<b>Chiave</b>: tonalità. <b>Trascina</b> una nota o toccala.',
+  it:{msound:'Suono',sounds:{organ:'Organo',piano:'Pianoforte',flute:'Flauto',strings:'Archi'},down:'▼ Più basso',up:'▲ Più alto',limit:'Oltre non si può andare.',app:'Intonazione per il coro',staff:'Spartito con le note delle quattro voci',help:'<b>Chiave</b>: tonalità. <b>Trascina</b> una nota o toccala.',
     who:"Chi suona nell'accordo:",chord:"▶ Suona l'accordo",seq:"▶ Una voce dopo l'altra, poi l'accordo",solo:'Ascolta una voce sola:',
     voice:['Bassi','Tenori','Contralti','Soprani'],major:'Tonalità maggiori',minor:'Tonalità minori',note:v=>'Nota per i '+v.toLowerCase()+" (dal grave all'acuto)",
     close:'Chiudi',none:'Scegli almeno una voce.',blocked:'Il telefono ha bloccato il suono',key:'Scegli la tonalità',change:'Cambia la nota',mlang:'Lingua',mnotes:'Nomi delle note'}
@@ -162,15 +163,24 @@ function draw(){
 
 // il suono è un file WAV creato al momento: suona come un normale audio del telefono
 const player=new Audio(),RATE=22050;let timers=[],url='';
+// parts: [multiplo della frequenza, forza, quanto in fretta si spegne]; attacco e rilascio in secondi
+const SUONI={
+  // organo dolce: 0,5 = 16 piedi, 1 = 8', 2 = 4', 4 = 2'
+  organ:{parts:[[.5,.12],[1,1],[1.003,.2],[2,.28],[4,.07]],attack:.12,release:.25},
+  piano:{parts:[[1,1,.7],[2,.5,1.1],[3,.28,1.6],[4,.16,2.2],[5,.09,2.8],[6,.05,3.5]],attack:.006,release:.2},
+  flute:{parts:[[1,1],[2,.12],[3,.04]],attack:.09,release:.2,vib:.004},
+  strings:{parts:[[1,1],[2,.5],[3,.33],[4,.25],[5,.18],[6,.13],[7,.09]],attack:.28,release:.35,vib:.005}
+};
+let timbre='organ';try{const x=localStorage.getItem('coro-suono');if(SUONI[x])timbre=x}catch{}
 function wav(notes){ // notes: [nota, inizio, durata]
   const len=Math.ceil((Math.max(...notes.map(x=>x[1]+x[2]))+.05)*RATE),mix=new Float32Array(len);
-  // organo dolce, tipo flauto: [multiplo della frequenza (0,5 = 16 piedi, 1 = 8', 2 = 4', 4 = 2'), forza]
-  const REG=[[.5,.12],[1,1],[1.003,.2],[2,.28],[4,.07]];
+  const {parts,attack,release,vib=0}=SUONI[timbre];
   notes.forEach(([n,at,dur])=>{
     const f=440*2**((midi(n)-69)/12),first=Math.round(at*RATE),N=Math.floor(dur*RATE);
     for(let i=0;i<N&&first+i<len;i++){
-      const t=i/RATE,env=Math.max(0,Math.min(1,t/.12,(dur-t)/.25));
-      let v=0;for(const [m,g] of REG)v+=g*Math.sin(2*Math.PI*f*m*t);
+      const t=i/RATE,env=Math.max(0,Math.min(1,t/attack,(dur-t)/release));
+      const wave=vib*f/5*Math.sin(2*Math.PI*5*t); // vibrato a 5 Hz
+      let v=0;for(const [m,g,fade=0] of parts)v+=g*Math.exp(-fade*t)*Math.sin(m*(2*Math.PI*f*t+wave));
       mix[first+i]+=v*env;
     }
   });
@@ -303,12 +313,15 @@ function translate(){
   document.querySelectorAll('[data-t]').forEach(e=>e.innerHTML=T()[e.dataset.t]);
   document.querySelectorAll('[data-solo]').forEach(b=>b.textContent='▶ '+T().voice[b.dataset.solo]);
   $('gear').setAttribute('aria-label',lang==='sl'?'Nastavitve':'Impostazioni');
-  $('lang').value=lang;$('notes').value=notation;$('msg').textContent='';
+  $('lang').value=lang;$('notes').value=notation;
+  [...$('timbre').options].forEach(o=>o.textContent=T().sounds[o.value]);$('timbre').value=timbre;$('msg').textContent='';
   drawWho();draw();
 }
 $('gear').onclick=()=>{const m=$('menu');m.hidden=!m.hidden;$('gear').setAttribute('aria-expanded',!m.hidden)};
 $('lang').onchange=()=>{lang=$('lang').value;try{localStorage.setItem('coro-lingua',lang)}catch{}translate()};
 $('notes').onchange=()=>{notation=$('notes').value;try{localStorage.setItem('coro-note',notation)}catch{}translate()};
+// scelto il suono, si sente subito l'accordo
+$('timbre').onchange=()=>{timbre=$('timbre').value;try{localStorage.setItem('coro-suono',timbre)}catch{}together()};
 translate();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
