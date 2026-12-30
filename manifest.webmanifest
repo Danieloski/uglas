@@ -1,6 +1,6 @@
 {
-  "name": "Intonacija za zbor",
-  "short_name": "Intonacija",
+  "name": "uGlas",
+  "short_name": "uGlas",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

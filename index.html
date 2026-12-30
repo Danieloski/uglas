@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Intonazione per il coro</title>
+<title>uGlas</title>
+<meta name="apple-mobile-web-app-title" content="uGlas">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -67,7 +68,7 @@ const TXT={
     pages:[['Izberi ton',['Dotakni se <b>ključa</b> za izbiro tonalitete.','Noto <b>povleci</b> gor ali dol.','Dotakni se stolpca za seznam tonov, tudi z višaji in nižaji.','<b>▼ Nižje</b> in <b>▲ Višje</b> premakneta ves akord za polton.']],
       ['Poslušaj',['<b>Zaigraj akord</b>: vsi izbrani glasovi skupaj.','<b>Glasovi drug za drugim</b>: vsak posebej, nato akord.','Spodaj poslušaš samo en glas.','Pod <b>Kdo poje</b> izklopiš glas, ki ne poje.']],
       ['Imej jo pri roki',['<b>iPhone, iPad</b>: v Safariju Deli → Dodaj na začetni zaslon.','<b>Android</b>: v meniju Chroma → Namesti aplikacijo.','<b>Računalnik</b>: v Chromu ali Edgeu ikona za namestitev v naslovni vrstici.','Po namestitvi deluje tudi brez povezave.']]],
-    msound:'Zvok',sounds:{organ:'Orgle',piano:'Klavir',flute:'Flavta',strings:'Godala'},down:'▼ Nižje',up:'▲ Višje',limit:'Dlje ne gre.',app:'Intonacija za zbor',staff:'Notni zapis s toni štirih glasov',help:'<b>Ključ</b>: tonaliteta. Noto <b>povleci</b> ali se je dotakni.',
+    msound:'Zvok',sounds:{organ:'Orgle',piano:'Klavir',flute:'Flavta',strings:'Godala'},down:'▼ Nižje',up:'▲ Višje',limit:'Dlje ne gre.',app:'uGlas',staff:'Notni zapis s toni štirih glasov',help:'<b>Ključ</b>: tonaliteta. Noto <b>povleci</b> ali se je dotakni.',
     who:'Kdo poje v akordu:',chord:'▶ Zaigraj akord',seq:'▶ Glasovi drug za drugim, nato akord',solo:'Poslušaj samo en glas:',
     voice:['Bas','Tenor','Alt','Sopran'],major:'Durove tonalitete',minor:'Molove tonalitete',note:v=>'Ton za '+v.toLowerCase()+' (od najnižjega do najvišjega)',
     close:'Zapri',none:'Izberi vsaj en glas.',blocked:'Telefon je blokiral zvok',key:'Izberi tonaliteto',change:'Spremeni ton',mlang:'Jezik',mnotes:'Imena not'},
@@ -76,7 +77,7 @@ const TXT={
     pages:[['Scegli la nota',['Tocca la <b>chiave</b> per scegliere la tonalità.','<b>Trascina</b> una nota su o giù.','Tocca la colonna di una voce per l’elenco delle note, anche con diesis e bemolle.','<b>▼ Più basso</b> e <b>▲ Più alto</b> spostano tutto l’accordo di un semitono.']],
       ['Ascolta',["<b>Suona l'accordo</b>: tutte le voci scelte insieme.","<b>Una voce dopo l'altra</b>: prima da sole, poi l'accordo.",'In fondo ascolti una voce sola.','In <b>Chi suona</b> spegni una voce che non canta.']],
       ['Tienila a portata di mano',['<b>iPhone, iPad</b>: in Safari, Condividi → Aggiungi alla schermata Home.','<b>Android</b>: dal menu di Chrome → Installa app.','<b>Computer</b>: in Chrome o Edge, icona di installazione nella barra degli indirizzi.','Una volta installata funziona anche senza rete.']]],
-    msound:'Suono',sounds:{organ:'Organo',piano:'Pianoforte',flute:'Flauto',strings:'Archi'},down:'▼ Più basso',up:'▲ Più alto',limit:'Oltre non si può andare.',app:'Intonazione per il coro',staff:'Spartito con le note delle quattro voci',help:'<b>Chiave</b>: tonalità. <b>Trascina</b> una nota o toccala.',
+    msound:'Suono',sounds:{organ:'Organo',piano:'Pianoforte',flute:'Flauto',strings:'Archi'},down:'▼ Più basso',up:'▲ Più alto',limit:'Oltre non si può andare.',app:'uGlas',staff:'Spartito con le note delle quattro voci',help:'<b>Chiave</b>: tonalità. <b>Trascina</b> una nota o toccala.',
     who:"Chi suona nell'accordo:",chord:"▶ Suona l'accordo",seq:"▶ Una voce dopo l'altra, poi l'accordo",solo:'Ascolta una voce sola:',
     voice:['Bassi','Tenori','Contralti','Soprani'],major:'Tonalità maggiori',minor:'Tonalità minori',note:v=>'Nota per i '+v.toLowerCase()+" (dal grave all'acuto)",
     close:'Chiudi',none:'Scegli almeno una voce.',blocked:'Il telefono ha bloccato il suono',key:'Scegli la tonalità',change:'Cambia la nota',mlang:'Lingua',mnotes:'Nomi delle note'}
@@ -162,8 +163,10 @@ function draw(){
   }
   const x0=54+Math.abs(k)*9,w=(354-x0)/4;
   h+=`<rect data-pick="key" tabindex="0" role="button" aria-label="${T().key}" x="6" y="20" width="${x0-6}" height="200" rx="8" fill="transparent"/>`;
-  st.n.forEach((n,i)=>{
-    const up=i>1,y=up?yT(n[0]):yB(n[0]),x=x0+w*i+w/2,lo=up?30:18,f=up?yT:yB;
+  // dal soprano (a sinistra) al basso
+  [3,2,1,0].forEach(i=>{
+    const n=st.n[i];
+    const up=i>1,y=up?yT(n[0]):yB(n[0]),x=x0+w*(3-i)+w/2,lo=up?30:18,f=up?yT:yB;
     h+=`<g opacity="${st.on[i]?1:.3}">`;
     if(playing===i||(playing===4&&st.on[i]))h+=`<rect x="${x-w/2}" y="20" width="${w}" height="238" rx="8" fill="${COL[i]}" opacity=".18"/>`;
     for(let d=lo-2;d>=n[0];d-=2)h+=`<path d="M${x-13} ${f(d)}h26" stroke="currentColor"/>`;
@@ -224,7 +227,7 @@ function together(){
 }
 $('chord').onclick=together;
 $('go').onclick=()=>{
-  const v=chosen();
+  const v=chosen().reverse(); // dal soprano al basso
   if(v.length<2){together();return}
   const end=v.length*1.3+.1;
   sound([...v.map((i,j)=>[st.n[i],j*1.3,1.2]),...v.map(i=>[st.n[i],end,2.5])],
