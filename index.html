@@ -16,7 +16,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 system-ui,sans-serif}
 main{max-width:520px;margin:auto;padding:8px 12px}
-h1{font:600 1.35rem/44px Georgia,serif;margin:0 0 4px;padding:0 48px;text-align:center}
+h1{font:600 1.35rem/44px Georgia,serif;margin:0 0 4px;padding:0 64px;text-align:center}
 p{margin:6px 0 10px;text-align:center}
 #staff{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;touch-action:manipulation}
 #staff{user-select:none;-webkit-user-select:none}
@@ -36,19 +36,25 @@ h2{font-size:1.05rem;margin:4px 0 8px}
 #intro h2{text-align:center}#intro .two{margin-bottom:12px}#intro .two .on{background:var(--acc);color:var(--on)}
 #intro .main{margin:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#songs h2{text-align:center}#songs label{display:block;margin-bottom:10px;font-size:.9rem}
+#songs input[type=text]{display:block;width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:48px;padding:4px 10px}
+#songs .wide{width:100%;margin-top:8px}#songs .main{margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips button{min-height:40px;font-size:.85rem;padding:0 12px;border-radius:20px}.chips .on{background:var(--acc);color:var(--on)}
+.song{display:flex;gap:6px;margin-bottom:6px}.song button:first-child{flex:1;min-width:0;text-align:left;padding:6px 10px;overflow-wrap:anywhere}.song button:last-child{width:50px}
+.song small{display:block;font-size:.8rem;opacity:.75}
 #solo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#solo button{font-size:.8rem;padding:0 2px}
 </style>
 </head>
 <body>
 <main>
-<div style="position:relative"><button id="gear" aria-expanded="false" aria-controls="menu" style="position:absolute;right:0;top:0;width:44px;min-height:44px;font-size:1.4rem;line-height:1">⚙︎</button><h1 id="title"></h1></div>
+<div style="position:relative"><button id="gear" aria-expanded="false" aria-controls="menu" style="position:absolute;right:0;top:0;width:44px;min-height:44px;font-size:1.4rem;line-height:1">⚙︎</button><button id="list" data-t="songs" style="position:absolute;left:0;top:0;min-height:44px;font-size:.85rem;padding:0 8px"></button><h1 id="title"></h1></div>
 <div id="menu" hidden>
 <label><span data-t="mlang"></span><select id="lang"><option value="sl">Slovenščina</option><option value="it">Italiano</option></select></label>
 <label><span data-t="mnotes"></span><select id="notes"><option value="solfa">Do Re Mi</option><option value="letters">C D E</option></select></label>
 <label><span data-t="msound"></span><select id="timbre"><option value="organ"></option><option value="piano"></option><option value="flute"></option><option value="strings"></option></select></label>
 <button id="help" data-t="how"></button>
 </div>
-<p data-t="help"></p>
+<p id="hint" data-t="help"></p>
 <svg id="staff" viewBox="0 0 360 266" aria-label="Spartito con le note delle quattro voci"></svg>
 <div class="two" style="margin-top:8px"><button id="down" data-t="down"></button><button id="up" data-t="up"></button></div>
 <p id="msg" role="status" style="color:var(--acc);margin:0"></p>
@@ -60,21 +66,26 @@ h2{font-size:1.05rem;margin:4px 0 8px}
 <div id="solo"></div>
 </main>
 <dialog id="dlg"></dialog>
+<dialog id="songs"></dialog>
 <dialog id="intro" aria-labelledby="intro-title"></dialog>
 <script>
 const TXT={
-  sl:{how:'Kako deluje',next:'Naprej',back:'Nazaj',skip:'Preskoči',start:'Začni',install:'Namesti aplikacijo',
+  sl:{songs:'Pesmi',add:'+ Shrani to intonacijo',empty:'Ni še shranjenih pesmi.',all:'Vse',name:'Ime pesmi',tags:'Oznake (ločene z vejico)',
+    ideas:['Advent','Božič','Post','Velika noč','Vstop','Darovanje','Obhajilo','Sklep'],save:'Shrani',cancel:'Prekliči',replace:'Zamenjaj tone s trenutnimi',
+    remove:'Izbriši',sure:'Dotakni se še enkrat za izbris',edit:'Uredi',changed:'spremenjeno',full:'Shranjevanje ni uspelo.',how:'Kako deluje',next:'Naprej',back:'Nazaj',skip:'Preskoči',start:'Začni',install:'Namesti aplikacijo',
     welcome:'Dobrodošli',later:'Pozneje lahko vse spremeniš z ⚙︎.',
-    pages:[['Izberi ton',['Dotakni se <b>ključa</b> za izbiro tonalitete.','Noto <b>povleci</b> gor ali dol.','Dotakni se stolpca za seznam tonov, tudi z višaji in nižaji.','<b>▼ Nižje</b> in <b>▲ Višje</b> premakneta ves akord za polton.']],
+    pages:[['Izberi ton',['Dotakni se <b>ključa</b> za izbiro tonalitete.','Noto <b>povleci</b> gor ali dol.','Dotakni se stolpca za seznam tonov, tudi z višaji in nižaji.','<b>▼ Nižje</b> in <b>▲ Višje</b> premakneta ves akord za polton.','<b>Pesmi</b>: shrani intonacijo z imenom in oznakami.']],
       ['Poslušaj',['<b>Zaigraj akord</b>: vsi izbrani glasovi skupaj.','<b>Glasovi drug za drugim</b>: vsak posebej, nato akord.','Spodaj poslušaš samo en glas.','Pod <b>Kdo poje</b> izklopiš glas, ki ne poje.']],
       ['Imej jo pri roki',['<b>iPhone, iPad</b>: v Safariju Deli → Dodaj na začetni zaslon.','<b>Android</b>: v meniju Chroma → Namesti aplikacijo.','<b>Računalnik</b>: v Chromu ali Edgeu ikona za namestitev v naslovni vrstici.','Po namestitvi deluje tudi brez povezave.']]],
     msound:'Zvok',sounds:{organ:'Orgle',piano:'Klavir',flute:'Flavta',strings:'Godala'},down:'▼ Nižje',up:'▲ Višje',limit:'Dlje ne gre.',app:'uGlas',staff:'Notni zapis s toni štirih glasov',help:'<b>Ključ</b>: tonaliteta. Noto <b>povleci</b> ali se je dotakni.',
     who:'Kdo poje v akordu:',chord:'▶ Zaigraj akord',seq:'▶ Glasovi drug za drugim, nato akord',solo:'Poslušaj samo en glas:',
     voice:['Bas','Tenor','Alt','Sopran'],major:'Durove tonalitete',minor:'Molove tonalitete',note:v=>'Ton za '+v.toLowerCase()+' (od najnižjega do najvišjega)',
     close:'Zapri',none:'Izberi vsaj en glas.',blocked:'Telefon je blokiral zvok',key:'Izberi tonaliteto',change:'Spremeni ton',mlang:'Jezik',mnotes:'Imena not'},
-  it:{how:'Come funziona',next:'Avanti',back:'Indietro',skip:'Salta',start:'Inizia',install:"Installa l'app",
+  it:{songs:'Canti',add:'+ Salva questa intonazione',empty:'Nessun canto salvato.',all:'Tutti',name:'Nome del canto',tags:'Etichette (separate da virgola)',
+    ideas:['Avvento','Natale','Quaresima','Pasqua','Ingresso','Offertorio','Comunione','Finale'],save:'Salva',cancel:'Annulla',replace:"Sostituisci le note con quelle attuali",
+    remove:'Elimina',sure:'Tocca ancora per eliminare',edit:'Modifica',changed:'modificato',full:'Salvataggio non riuscito.',how:'Come funziona',next:'Avanti',back:'Indietro',skip:'Salta',start:'Inizia',install:"Installa l'app",
     welcome:'Benvenuti',later:'Potrai cambiare tutto più tardi con ⚙︎.',
-    pages:[['Scegli la nota',['Tocca la <b>chiave</b> per scegliere la tonalità.','<b>Trascina</b> una nota su o giù.','Tocca la colonna di una voce per l’elenco delle note, anche con diesis e bemolle.','<b>▼ Più basso</b> e <b>▲ Più alto</b> spostano tutto l’accordo di un semitono.']],
+    pages:[['Scegli la nota',['Tocca la <b>chiave</b> per scegliere la tonalità.','<b>Trascina</b> una nota su o giù.','Tocca la colonna di una voce per l’elenco delle note, anche con diesis e bemolle.','<b>▼ Più basso</b> e <b>▲ Più alto</b> spostano tutto l’accordo di un semitono.','<b>Canti</b>: salva l’intonazione con un nome e delle etichette.']],
       ['Ascolta',["<b>Suona l'accordo</b>: tutte le voci scelte insieme.","<b>Una voce dopo l'altra</b>: prima da sole, poi l'accordo.",'In fondo ascolti una voce sola.','In <b>Chi suona</b> spegni una voce che non canta.']],
       ['Tienila a portata di mano',['<b>iPhone, iPad</b>: in Safari, Condividi → Aggiungi alla schermata Home.','<b>Android</b>: dal menu di Chrome → Installa app.','<b>Computer</b>: in Chrome o Edge, icona di installazione nella barra degli indirizzi.','Una volta installata funziona anche senza rete.']]],
     msound:'Suono',sounds:{organ:'Organo',piano:'Pianoforte',flute:'Flauto',strings:'Archi'},down:'▼ Più basso',up:'▲ Più alto',limit:'Oltre non si può andare.',app:'uGlas',staff:'Spartito con le note delle quattro voci',help:'<b>Chiave</b>: tonalità. <b>Trascina</b> una nota o toccala.',
@@ -127,6 +138,9 @@ let st={k:2,minor:false,n:chordNotes(2,false),on:[true,true,true,true]};
 try{const s=JSON.parse(localStorage.getItem('coro-semplice'));if(s?.n?.length===4)st={...st,...s}}catch{}
 const save=()=>{try{localStorage.setItem('coro-semplice',JSON.stringify(st))}catch{}};
 
+// canti salvati: {id,name,tags,k,minor,n,on}
+let songs=[];try{const x=JSON.parse(localStorage.getItem('coro-canti'));if(Array.isArray(x))songs=x.filter(c=>c?.n?.length===4)}catch{}
+
 const midi=([d,a])=>12*(Math.floor(d/7)+1)+NAT[d%7]+a;
 const nname=([d,a])=>spellName(d%7,a);
 const yT=d=>100-(d-30)*6,yB=d=>190-(d-18)*6;
@@ -178,6 +192,9 @@ function draw(){
   });
   $('staff').innerHTML=h;
   $('title').textContent=keyName(k,st.minor);
+  const song=songs.find(c=>c.id===st.song);
+  if(song)$('hint').textContent='♫ '+song.name+(differs(song)?' ('+T().changed+')':'');
+  else $('hint').innerHTML=T().help;
 }
 
 // il suono è un file WAV creato al momento: suona come un normale audio del telefono
@@ -270,7 +287,7 @@ function pick(what){
   if(what==='key'){
     [false,true].forEach(minor=>group(minor?T().minor:T().major,
       [0,1,2,3,4,5,6,-1,-2,-3,-4,-5].map(k=>[keyName(k,minor,true),st.k===k&&st.minor===minor,
-        ()=>{st={k,minor,n:chordNotes(k,minor),on:st.on}}])));
+        ()=>{st={k,minor,n:chordNotes(k,minor),on:st.on,song:st.song}}])));
   }else{
     const i=+what,items=[];
     const low=midi([BASE[i],0]);
@@ -341,6 +358,85 @@ const setLang=v=>{lang=v;try{localStorage.setItem('coro-lingua',v)}catch{}transl
 const setNotation=v=>{notation=v;try{localStorage.setItem('coro-note',v)}catch{}translate()};
 $('lang').onchange=()=>setLang($('lang').value);
 $('notes').onchange=()=>setNotation($('notes').value);
+
+// lista dei canti
+const box=$('songs');let filter='';
+const copy=x=>JSON.parse(JSON.stringify(x));
+const tone=c=>({k:c.k,minor:c.minor,n:copy(c.n),on:copy(c.on)});
+const differs=c=>JSON.stringify(tone(c))!==JSON.stringify(tone(st));
+const storeSongs=list=>{
+  try{localStorage.setItem('coro-canti',JSON.stringify(list))}catch{$('msg').textContent=T().full;box.close();return}
+  songs=list;
+};
+const splitTags=text=>{
+  const seen=new Map();
+  text.split(',').map(x=>x.trim()).filter(Boolean).forEach(x=>{if(!seen.has(x.toLowerCase()))seen.set(x.toLowerCase(),x)});
+  return [...seen.values()];
+};
+const button=(textContent,onclick,className='')=>el('button',{type:'button',textContent,onclick,className});
+function showSongs(){
+  box.textContent='';
+  const used=splitTags(songs.flatMap(c=>c.tags).join(','));
+  if(!used.some(x=>x.toLowerCase()===filter))filter='';
+  box.append(el('h2',{textContent:T().songs}),button(T().add,()=>editSong(),'main'));
+  if(used.length){
+    const chips=el('div',{className:'chips'});
+    ['',...used].forEach(tag=>{
+      const on=filter===tag.toLowerCase(),b=button(tag||T().all,()=>{filter=tag.toLowerCase();showSongs()},on?'on':'');
+      b.setAttribute('aria-pressed',on);chips.append(b);
+    });
+    box.append(chips);
+  }
+  if(!songs.length)box.append(el('p',{textContent:T().empty}));
+  songs.filter(c=>!filter||c.tags.some(x=>x.toLowerCase()===filter))
+    .sort((a,b)=>a.name.localeCompare(b.name,lang))
+    .forEach(c=>{
+      const row=el('div',{className:'song'});
+      const load=button(c.name,()=>{st={...tone(c),song:c.id};save();$('msg').textContent='';drawWho();draw();box.close()});
+      load.append(el('small',{textContent:[keyName(c.k,c.minor,true),...c.tags].join(' · ')}));
+      const edit=button('✎',()=>editSong(c));edit.setAttribute('aria-label',T().edit+': '+c.name);
+      row.append(load,edit);box.append(row);
+    });
+  box.append(button(T().close,()=>box.close(),'wide'));
+  if(!box.open)box.showModal();
+}
+function editSong(c){
+  box.textContent='';
+  const form=el('form',{}),name=el('input',{type:'text',required:true,maxLength:60,value:c?.name??''}),tags=el('input',{type:'text',maxLength:120,value:c?.tags.join(', ')??''});
+  const field=(text,input)=>{const l=el('label',{textContent:text});l.append(input);return l};
+  const chips=el('div',{className:'chips'});
+  const mark=()=>{const on=splitTags(tags.value).map(x=>x.toLowerCase());[...chips.children].forEach(b=>{const x=on.includes(b.textContent.toLowerCase());b.className=x?'on':'';b.setAttribute('aria-pressed',x)})};
+  splitTags([...songs.flatMap(x=>x.tags),...T().ideas].join(',')).forEach(tag=>chips.append(button(tag,()=>{
+    const now=splitTags(tags.value),rest=now.filter(x=>x.toLowerCase()!==tag.toLowerCase());
+    tags.value=(rest.length<now.length?rest:[...now,tag]).join(', ');mark();
+  })));
+  tags.oninput=mark;
+  form.append(el('h2',{textContent:c?c.name:T().songs}),field(T().name,name),field(T().tags,tags),chips);
+  let replace;
+  if(c&&differs(c)){
+    replace=el('input',{type:'checkbox'});
+    const l=el('label',{});l.append(replace,' '+T().replace);form.append(l);
+  }
+  form.append(el('button',{className:'main',textContent:T().save}));
+  form.onsubmit=e=>{
+    e.preventDefault();
+    if(!name.value.trim()){name.value='';name.reportValidity();return}
+    const id=c?.id??Date.now().toString(36),data={id,name:name.value.trim(),tags:splitTags(tags.value),...tone(c&&!replace?.checked?c:st)};
+    storeSongs(c?songs.map(x=>x.id===id?data:x):[...songs,data]);
+    if(!c||replace?.checked){st.song=id;save()}
+    filter='';draw();if(box.open)showSongs();
+  };
+  if(c){
+    const del=button(T().remove,()=>{
+      if(del.textContent!==T().sure){del.textContent=T().sure;return}
+      storeSongs(songs.filter(x=>x.id!==c.id));draw();if(box.open)showSongs();
+    },'wide');
+    form.append(del);
+  }
+  form.append(button(T().cancel,showSongs,'wide'));
+  box.append(form);mark();box.scrollTop=0;
+}
+$('list').onclick=showSongs;
 
 // primo avvio: lingua e nomi delle note, poi una breve guida
 const intro=$('intro');let page=0,installer=null;
