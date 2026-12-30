@@ -38,7 +38,9 @@ h2{font-size:1.05rem;margin:4px 0 8px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #songs h2{text-align:center}#songs label{display:block;margin-bottom:10px;font-size:.9rem}
 #songs input[type=text]{display:block;width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:48px;padding:4px 10px}
-#songs .wide{width:100%;margin-top:8px}#songs .main{margin:0 0 10px}
+#songs select{display:block;width:100%;margin-top:4px;font:inherit;font-size:.9rem;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:4px 8px}#songs ul{padding-left:20px}#songs li{margin-bottom:8px}
+#songs div[role=status]:not(:empty){margin-bottom:10px}
+#songs .wide{width:100%;margin-top:8px}#songs p:empty{display:none}#songs .main{margin:0 0 10px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips button{min-height:40px;font-size:.85rem;padding:0 12px;border-radius:20px}.chips .on{background:var(--acc);color:var(--on)}
 .song{display:flex;gap:6px;margin-bottom:6px}.song button:first-child{flex:1;min-width:0;text-align:left;padding:6px 10px;overflow-wrap:anywhere}.song button:last-child{width:50px}
 .song small{display:block;font-size:.8rem;opacity:.75}
@@ -52,6 +54,7 @@ h2{font-size:1.05rem;margin:4px 0 8px}
 <label><span data-t="mlang"></span><select id="lang"><option value="sl">Slovenščina</option><option value="it">Italiano</option></select></label>
 <label><span data-t="mnotes"></span><select id="notes"><option value="solfa">Do Re Mi</option><option value="letters">C D E</option></select></label>
 <label><span data-t="msound"></span><select id="timbre"><option value="organ"></option><option value="piano"></option><option value="flute"></option><option value="strings"></option></select></label>
+<label><span data-t="mpitch"></span><select id="pitch"></select></label>
 <button id="help" data-t="how"></button>
 </div>
 <p id="hint" data-t="help"></p>
@@ -70,25 +73,27 @@ h2{font-size:1.05rem;margin:4px 0 8px}
 <dialog id="intro" aria-labelledby="intro-title"></dialog>
 <script>
 const TXT={
-  sl:{songs:'Pesmi',add:'+ Shrani to intonacijo',empty:'Ni še shranjenih pesmi.',all:'Vse',name:'Ime pesmi',tags:'Oznake (ločene z vejico)',
+  sl:{both:'Obdrži obe',swap:'Zamenjaj',exists:'Pesem s tem imenom že obstaja.',update:'Posodobi',another:'Shrani kot novo pesem',anyway:'Vseeno shrani',confirm:'Potrdi',share:'Deli s povezavo',copied:'Povezava je kopirana.',copy:'Kopiraj to povezavo:',paste:'Dodaj iz povezave',pasteHere:'Prilepi prejeto povezavo',
+    bad:'Povezava ni veljavna.',got:'Prejete pesmi',addAll:'Dodaj na seznam',have:'že na seznamu',go:'Naprej',songs:'Pesmi',add:'+ Shrani to intonacijo',empty:'Ni še shranjenih pesmi.',all:'Vse',name:'Ime pesmi',tags:'Oznake (ločene z vejico)',
     ideas:['Advent','Božič','Post','Velika noč','Vstop','Darovanje','Obhajilo','Sklep'],save:'Shrani',cancel:'Prekliči',replace:'Zamenjaj tone s trenutnimi',
     remove:'Izbriši',sure:'Dotakni se še enkrat za izbris',edit:'Uredi',changed:'spremenjeno',full:'Shranjevanje ni uspelo.',how:'Kako deluje',next:'Naprej',back:'Nazaj',skip:'Preskoči',start:'Začni',install:'Namesti aplikacijo',
     welcome:'Dobrodošli',later:'Pozneje lahko vse spremeniš z ⚙︎.',
     pages:[['Izberi ton',['Dotakni se <b>ključa</b> za izbiro tonalitete.','Noto <b>povleci</b> gor ali dol.','Dotakni se stolpca za seznam tonov, tudi z višaji in nižaji.','<b>▼ Nižje</b> in <b>▲ Višje</b> premakneta ves akord za polton.','<b>Pesmi</b>: shrani intonacijo z imenom in oznakami.']],
       ['Poslušaj',['<b>Zaigraj akord</b>: vsi izbrani glasovi skupaj.','<b>Glasovi drug za drugim</b>: vsak posebej, nato akord.','Spodaj poslušaš samo en glas.','Pod <b>Kdo poje</b> izklopiš glas, ki ne poje.']],
       ['Imej jo pri roki',['<b>iPhone, iPad</b>: v Safariju Deli → Dodaj na začetni zaslon.','<b>Android</b>: v meniju Chroma → Namesti aplikacijo.','<b>Računalnik</b>: v Chromu ali Edgeu ikona za namestitev v naslovni vrstici.','Po namestitvi deluje tudi brez povezave.']]],
-    msound:'Zvok',sounds:{organ:'Orgle',piano:'Klavir',flute:'Flavta',strings:'Godala'},down:'▼ Nižje',up:'▲ Višje',limit:'Dlje ne gre.',app:'uGlas',staff:'Notni zapis s toni štirih glasov',help:'<b>Ključ</b>: tonaliteta. Noto <b>povleci</b> ali se je dotakni.',
+    msound:'Zvok',mpitch:'Uglasitev tona La',sounds:{organ:'Orgle',piano:'Klavir',flute:'Flavta',strings:'Godala'},down:'▼ Nižje',up:'▲ Višje',limit:'Dlje ne gre.',app:'uGlas',staff:'Notni zapis s toni štirih glasov',help:'<b>Ključ</b>: tonaliteta. Noto <b>povleci</b> ali se je dotakni.',
     who:'Kdo poje v akordu:',chord:'▶ Zaigraj akord',seq:'▶ Glasovi drug za drugim, nato akord',solo:'Poslušaj samo en glas:',
     voice:['Bas','Tenor','Alt','Sopran'],major:'Durove tonalitete',minor:'Molove tonalitete',note:v=>'Ton za '+v.toLowerCase()+' (od najnižjega do najvišjega)',
     close:'Zapri',none:'Izberi vsaj en glas.',blocked:'Telefon je blokiral zvok',key:'Izberi tonaliteto',change:'Spremeni ton',mlang:'Jezik',mnotes:'Imena not'},
-  it:{songs:'Canti',add:'+ Salva questa intonazione',empty:'Nessun canto salvato.',all:'Tutti',name:'Nome del canto',tags:'Etichette (separate da virgola)',
+  it:{both:'Tieni entrambi',swap:'Sostituisci',exists:'Esiste già un canto con questo nome.',update:'Aggiorna',another:'Salva come nuovo canto',anyway:'Salva comunque',confirm:'Conferma',share:'Condividi con un link',copied:'Link copiato.',copy:'Copia questo link:',paste:'Aggiungi da un link',pasteHere:'Incolla il link ricevuto',
+    bad:'Il link non è valido.',got:'Canti ricevuti',addAll:'Aggiungi alla lista',have:'già nella lista',go:'Avanti',songs:'Canti',add:'+ Salva questa intonazione',empty:'Nessun canto salvato.',all:'Tutti',name:'Nome del canto',tags:'Etichette (separate da virgola)',
     ideas:['Avvento','Natale','Quaresima','Pasqua','Ingresso','Offertorio','Comunione','Finale'],save:'Salva',cancel:'Annulla',replace:"Sostituisci le note con quelle attuali",
     remove:'Elimina',sure:'Tocca ancora per eliminare',edit:'Modifica',changed:'modificato',full:'Salvataggio non riuscito.',how:'Come funziona',next:'Avanti',back:'Indietro',skip:'Salta',start:'Inizia',install:"Installa l'app",
     welcome:'Benvenuti',later:'Potrai cambiare tutto più tardi con ⚙︎.',
     pages:[['Scegli la nota',['Tocca la <b>chiave</b> per scegliere la tonalità.','<b>Trascina</b> una nota su o giù.','Tocca la colonna di una voce per l’elenco delle note, anche con diesis e bemolle.','<b>▼ Più basso</b> e <b>▲ Più alto</b> spostano tutto l’accordo di un semitono.','<b>Canti</b>: salva l’intonazione con un nome e delle etichette.']],
       ['Ascolta',["<b>Suona l'accordo</b>: tutte le voci scelte insieme.","<b>Una voce dopo l'altra</b>: prima da sole, poi l'accordo.",'In fondo ascolti una voce sola.','In <b>Chi suona</b> spegni una voce che non canta.']],
       ['Tienila a portata di mano',['<b>iPhone, iPad</b>: in Safari, Condividi → Aggiungi alla schermata Home.','<b>Android</b>: dal menu di Chrome → Installa app.','<b>Computer</b>: in Chrome o Edge, icona di installazione nella barra degli indirizzi.','Una volta installata funziona anche senza rete.']]],
-    msound:'Suono',sounds:{organ:'Organo',piano:'Pianoforte',flute:'Flauto',strings:'Archi'},down:'▼ Più basso',up:'▲ Più alto',limit:'Oltre non si può andare.',app:'uGlas',staff:'Spartito con le note delle quattro voci',help:'<b>Chiave</b>: tonalità. <b>Trascina</b> una nota o toccala.',
+    msound:'Suono',mpitch:'Accordatura del La',sounds:{organ:'Organo',piano:'Pianoforte',flute:'Flauto',strings:'Archi'},down:'▼ Più basso',up:'▲ Più alto',limit:'Oltre non si può andare.',app:'uGlas',staff:'Spartito con le note delle quattro voci',help:'<b>Chiave</b>: tonalità. <b>Trascina</b> una nota o toccala.',
     who:"Chi suona nell'accordo:",chord:"▶ Suona l'accordo",seq:"▶ Una voce dopo l'altra, poi l'accordo",solo:'Ascolta una voce sola:',
     voice:['Bassi','Tenori','Contralti','Soprani'],major:'Tonalità maggiori',minor:'Tonalità minori',note:v=>'Nota per i '+v.toLowerCase()+" (dal grave all'acuto)",
     close:'Chiudi',none:'Scegli almeno una voce.',blocked:'Il telefono ha bloccato il suono',key:'Scegli la tonalità',change:'Cambia la nota',mlang:'Lingua',mnotes:'Nomi delle note'}
@@ -207,12 +212,15 @@ const SUONI={
   flute:{parts:[[1,1],[2,.12],[3,.04]],attack:.09,release:.2,vib:.004},
   strings:{parts:[[1,1],[2,.5],[3,.33],[4,.25],[5,.18],[6,.13],[7,.09]],attack:.28,release:.35,vib:.005}
 };
+// frequenza del La di riferimento, in Hz
+const PITCHES=[415,430,432,435,440,442,443,444,466];
+let pitch=440;try{const x=+localStorage.getItem('coro-la');if(PITCHES.includes(x))pitch=x}catch{}
 let timbre='organ';try{const x=localStorage.getItem('coro-suono');if(SUONI[x])timbre=x}catch{}
 function wav(notes){ // notes: [nota, inizio, durata]
   const len=Math.ceil((Math.max(...notes.map(x=>x[1]+x[2]))+.05)*RATE),mix=new Float32Array(len);
   const {parts,attack,release,vib=0}=SUONI[timbre];
   notes.forEach(([n,at,dur])=>{
-    const f=440*2**((midi(n)-69)/12),first=Math.round(at*RATE),N=Math.floor(dur*RATE);
+    const f=pitch*2**((midi(n)-69)/12),first=Math.round(at*RATE),N=Math.floor(dur*RATE);
     for(let i=0;i<N&&first+i<len;i++){
       const t=i/RATE,env=Math.max(0,Math.min(1,t/attack,(dur-t)/release));
       const wave=vib*f/5*Math.sin(2*Math.PI*5*t); // vibrato a 5 Hz
@@ -364,6 +372,10 @@ const box=$('songs');let filter='';
 const copy=x=>JSON.parse(JSON.stringify(x));
 const tone=c=>({k:c.k,minor:c.minor,n:copy(c.n),on:copy(c.on)});
 const differs=c=>JSON.stringify(tone(c))!==JSON.stringify(tone(st));
+// stesso nome anche se cambiano maiuscole, spazi o tipo di apostrofo
+const plain=name=>name.normalize('NFC').replace(/[‘’ʼ]/g,"'").replace(/\s+/g,' ').trim().toLowerCase();
+const namesakes=(name,id)=>songs.filter(c=>c.id!==id&&plain(c.name)===plain(name));
+const about=c=>[keyName(c.k,c.minor,true),...c.tags].join(' · ');
 const storeSongs=list=>{
   try{localStorage.setItem('coro-canti',JSON.stringify(list))}catch{$('msg').textContent=T().full;box.close();return}
   songs=list;
@@ -388,16 +400,16 @@ function showSongs(){
     box.append(chips);
   }
   if(!songs.length)box.append(el('p',{textContent:T().empty}));
-  songs.filter(c=>!filter||c.tags.some(x=>x.toLowerCase()===filter))
-    .sort((a,b)=>a.name.localeCompare(b.name,lang))
-    .forEach(c=>{
+  const shown=songs.filter(c=>!filter||c.tags.some(x=>x.toLowerCase()===filter)).sort((a,b)=>a.name.localeCompare(b.name,lang));
+  shown.forEach(c=>{
       const row=el('div',{className:'song'});
       const load=button(c.name,()=>{st={...tone(c),song:c.id};save();$('msg').textContent='';drawWho();draw();box.close()});
-      load.append(el('small',{textContent:[keyName(c.k,c.minor,true),...c.tags].join(' · ')}));
+      load.append(el('small',{textContent:about(c)}));
       const edit=button('✎',()=>editSong(c));edit.setAttribute('aria-label',T().edit+': '+c.name);
       row.append(load,edit);box.append(row);
     });
-  box.append(button(T().close,()=>box.close(),'wide'));
+  if(shown.length)box.append(...shareButton(shown));
+  box.append(button(T().paste,pasteLink,'wide'),button(T().close,()=>box.close(),'wide'));
   if(!box.open)box.showModal();
 }
 function editSong(c){
@@ -417,26 +429,116 @@ function editSong(c){
     replace=el('input',{type:'checkbox'});
     const l=el('label',{});l.append(replace,' '+T().replace);form.append(l);
   }
-  form.append(el('button',{className:'main',textContent:T().save}));
+  const ask=el('div',{});ask.setAttribute('role','status');name.oninput=()=>{ask.textContent=''};
+  form.append(ask,el('button',{className:'main',textContent:T().save}));
   form.onsubmit=e=>{
     e.preventDefault();
     if(!name.value.trim()){name.value='';name.reportValidity();return}
-    const id=c?.id??Date.now().toString(36),data={id,name:name.value.trim(),tags:splitTags(tags.value),...tone(c&&!replace?.checked?c:st)};
-    storeSongs(c?songs.map(x=>x.id===id?data:x):[...songs,data]);
-    if(!c||replace?.checked){st.song=id;save()}
-    filter='';draw();if(box.open)showSongs();
+    const finish=target=>{ // target: canto da aggiornare; senza, se ne crea uno nuovo
+      const id=target?.id??Date.now().toString(36),fromNow=!c||replace?.checked,entered=splitTags(tags.value);
+      const data={id,name:name.value.trim(),tags:!c&&target&&!entered.length?target.tags:entered,...tone(fromNow?st:c)};
+      storeSongs(target?songs.map(x=>x.id===id?data:x):[...songs,data]);
+      if(!box.open)return; // salvataggio non riuscito
+      if(fromNow){st.song=id;save()}
+      filter='';draw();showSongs();
+    };
+    const twins=namesakes(name.value,c?.id);
+    if(!twins.length||(c&&plain(c.name)===plain(name.value))){finish(c);return}
+    ask.textContent='';ask.append(el('p',{textContent:T().exists}));
+    if(c)ask.append(button(T().anyway,()=>finish(c),'wide'));
+    else ask.append(...twins.map(x=>button(T().update+': '+about(x),()=>finish(x),'wide')),button(T().another,()=>finish(),'wide'));
+    ask.scrollIntoView({block:'nearest'});
   };
   if(c){
     const del=button(T().remove,()=>{
       if(del.textContent!==T().sure){del.textContent=T().sure;return}
       storeSongs(songs.filter(x=>x.id!==c.id));draw();if(box.open)showSongs();
     },'wide');
-    form.append(del);
+    form.append(...shareButton([c]),del);
   }
   form.append(button(T().cancel,showSongs,'wide'));
   box.append(form);mark();box.scrollTop=0;
 }
 $('list').onclick=showSongs;
+
+// condivisione: i canti stanno dentro il link, dopo #canti=, e non passano da nessun server
+const HOME=location.protocol.startsWith('http')?location.origin+location.pathname:'https://danieloski.github.io/uglas/';
+const makeLink=list=>{
+  const bytes=new TextEncoder().encode(JSON.stringify(list.map(c=>[c.name,c.tags,c.k,c.minor?1:0,c.n,c.on.map(Number)])));
+  return HOME+'#canti='+btoa(Array.from(bytes,b=>String.fromCharCode(b)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+};
+// legge un link e controlla ogni valore; null se non è valido
+function readLink(text){
+  try{
+    const code=text.match(/#canti=([\w-]+)/)[1];
+    const list=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+    const good=list.length>0&&list.length<=500&&list.every(([name,tags,k,,n,on])=>
+      typeof name==='string'&&name.trim()&&Array.isArray(tags)&&tags.every(x=>typeof x==='string')&&Number.isInteger(k)&&k>=-5&&k<=6
+      &&n.length===4&&n.every(([d,a],i)=>Number.isInteger(d)&&d>=BASE[i]-5&&d<=BASE[i]+14&&[-1,0,1].includes(a))&&on.length===4);
+    return good?list.map(([name,tags,k,minor,n,on])=>({name:name.trim().slice(0,60),tags:splitTags(tags.join(',').slice(0,120)),k,minor:!!minor,n:n.map(([d,a])=>[d,a]),on:on.map(Boolean)})):null;
+  }catch{return null}
+}
+async function shareSongs(list,note){
+  const url=makeLink(list);
+  if(navigator.share){
+    try{await navigator.share({title:'uGlas',url});return}catch(e){if(e.name==='AbortError')return}
+  }
+  try{await navigator.clipboard.writeText(url);note.textContent=T().copied}
+  catch{
+    const field=el('input',{type:'text',readOnly:true,value:url});
+    note.textContent=T().copy;note.append(field);field.select();
+  }
+}
+const shareButton=list=>{
+  const note=el('p',{});note.setAttribute('role','status');
+  return [button(T().share,()=>shareSongs(list,note),'wide'),note];
+};
+function pasteLink(){
+  box.textContent='';
+  const form=el('form',{}),field=el('input',{type:'text',required:true}),label=el('label',{textContent:T().pasteHere}),note=el('p',{});
+  note.setAttribute('role','status');label.append(field);
+  form.append(el('h2',{textContent:T().paste}),label,note,el('button',{className:'main',textContent:T().go}),button(T().cancel,showSongs,'wide'));
+  form.onsubmit=e=>{e.preventDefault();const list=readLink(field.value);if(list)receive(list);else note.textContent=T().bad};
+  box.append(form);field.focus();
+}
+// mostra i canti ricevuti e li aggiunge solo dopo la conferma; quelli esistenti cambiano solo se si sceglie di sostituirli
+function receive(list){
+  const key=c=>JSON.stringify([plain(c.name),c.tags.map(x=>x.toLowerCase()).sort(),tone(c)]),known=new Set(songs.map(key));
+  const fresh=list.filter(c=>!known.has(key(c))&&known.add(key(c))),choices=new Map();
+  box.textContent='';
+  const ul=el('ul',{});
+  list.forEach(c=>{
+    const isNew=fresh.includes(c),li=el('li',{textContent:c.name+' · '+about(c)+(isNew?'':' ('+T().have+')')}),twins=isNew?namesakes(c.name):[];
+    if(twins.length){
+      const pick=el('select',{});pick.setAttribute('aria-label',c.name);
+      pick.append(el('option',{value:'',textContent:T().both}),...twins.map(x=>el('option',{value:x.id,textContent:T().swap+': '+about(x)})));
+      choices.set(c,pick);li.append(pick);
+    }
+    ul.append(li);
+  });
+  box.append(el('h2',{textContent:T().got}),ul);
+  if(fresh.length)box.append(button((choices.size?T().confirm:T().addAll)+' ('+fresh.length+')',()=>{
+    const stamp=Date.now().toString(36),next=[...songs],replaced=new Set();
+    fresh.forEach((c,i)=>{
+      const id=choices.get(c)?.value,at=next.findIndex(x=>x.id===id);
+      if(id&&at>=0&&!replaced.has(id)){next[at]={id,...c};replaced.add(id)}
+      else next.push({id:stamp+'-'+i,...c});
+    });
+    storeSongs(next);
+    if(!box.open)return;
+    filter='';draw();showSongs();
+  },'main'));
+  box.append(button(fresh.length?T().cancel:T().close,()=>box.close(),'wide'));
+  if(!box.open)box.showModal();
+  box.scrollTop=0;
+}
+function openLink(){
+  if(!location.hash.startsWith('#canti='))return;
+  const list=readLink(location.hash);
+  try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+  if(list)receive(list);else $('msg').textContent=T().bad;
+}
+addEventListener('hashchange',()=>{if(!intro.open)openLink()});
 
 // primo avvio: lingua e nomi delle note, poi una breve guida
 const intro=$('intro');let page=0,installer=null;
@@ -473,13 +575,16 @@ function showIntro(){
   if(!intro.open)intro.showModal();
   intro.scrollTop=0;next.focus();
 }
-intro.onclose=()=>{try{localStorage.setItem('coro-intro','1')}catch{}};
+intro.onclose=()=>{try{localStorage.setItem('coro-intro','1')}catch{}openLink()};
 $('help').onclick=()=>{page=0;showIntro()};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e});
 // scelto il suono, si sente subito l'accordo
+PITCHES.forEach(x=>$('pitch').append(el('option',{value:x,textContent:x+' Hz'})));$('pitch').value=pitch;
+$('pitch').onchange=()=>{pitch=+$('pitch').value;try{localStorage.setItem('coro-la',pitch)}catch{}together()};
 $('timbre').onchange=()=>{timbre=$('timbre').value;try{localStorage.setItem('coro-suono',timbre)}catch{}together()};
 translate();
 try{if(!localStorage.getItem('coro-intro'))showIntro()}catch{}
+if(!intro.open)openLink();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
