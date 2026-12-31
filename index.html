@@ -11,8 +11,8 @@
 <meta name="theme-color" content="#7a2e3a">
 <meta name="claude:search" content="Un solo spartito per dare l'intonazione a un coro misto. Si tocca la chiave per scegliere la tonalità e si tocca la nota di ogni voce per cambiarla. Un pulsante fa ascoltare le note di partenza.">
 <style>
-:root{--bg:#f6f3ee;--card:#fff;--ink:#222a35;--line:#ddd6cb;--acc:#7a2e3a;--on:#fff}
-@media(prefers-color-scheme:dark){:root{--bg:#14161b;--card:#1e222a;--ink:#eceae6;--line:#353a45;--acc:#e59aa4;--on:#27141a}}
+:root{--bg:#f6f3ee;--card:#fff;--ink:#222a35;--line:#ddd6cb;--acc:#7a2e3a;--on:#fff;--v0:#8a5a14;--v1:#1f7a4d;--v2:#2a6fd0;--v3:#c0304a}
+@media(prefers-color-scheme:dark){:root{--bg:#14161b;--card:#1e222a;--ink:#eceae6;--line:#353a45;--acc:#e59aa4;--on:#27141a;--v0:#d9a45a;--v1:#5fc493;--v2:#86b2f5;--v3:#f28a9c}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 system-ui,sans-serif}
 main{max-width:520px;margin:auto;padding:8px 12px}
@@ -31,6 +31,8 @@ dialog::backdrop{background:#0008}
 h2{font-size:1.05rem;margin:4px 0 8px}
 #menu[hidden]{display:none}#menu{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;font-size:.85rem}#menu label{flex:1 1 40%;min-width:0}
 #menu select{width:100%;font:inherit;font-size:1rem;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:4px 8px}
+#menu #awakeRow{flex:1 1 100%;display:flex;align-items:center;gap:10px;min-height:44px;font-size:1rem}#menu #awakeRow[hidden]{display:none}#awake{width:22px;height:22px;accent-color:var(--acc)}
+#hold{margin-top:8px;font-weight:600;border:2px solid var(--acc)}
 #help{flex:1 1 100%;min-height:44px;font-size:1rem}
 #intro p,#intro ul{text-align:left;margin:0 0 12px}#intro ul{padding-left:20px}#intro li{margin-bottom:8px}
 #intro h2{text-align:center}#intro .two{margin-bottom:12px}#intro .two .on{background:var(--acc);color:var(--on)}
@@ -60,6 +62,7 @@ button:disabled{opacity:.35;cursor:default}
 <label><span data-t="mnotes"></span><select id="notes"><option value="solfa">Do Re Mi</option><option value="letters">C D E</option></select></label>
 <label><span data-t="msound"></span><select id="timbre"><option value="organ"></option><option value="piano"></option><option value="flute"></option><option value="strings"></option></select></label>
 <label><span data-t="mpitch"></span><select id="pitch"></select></label>
+<label id="awakeRow" hidden><input type="checkbox" id="awake"> <span data-t="awake"></span></label>
 <button id="help" data-t="how"></button>
 </div>
 <p id="hint" data-t="help"></p>
@@ -69,7 +72,7 @@ button:disabled{opacity:.35;cursor:default}
 <p id="msg" role="status" style="color:var(--acc);margin:0"></p>
 <p style="margin:8px 0 6px" data-t="who"></p>
 <div id="who" class="two"></div>
-<button id="chord" class="main" data-t="chord"></button>
+<div class="two"><button id="chord" class="main" data-t="chord"></button><button id="hold"></button></div>
 <button id="go" data-t="seq"></button>
 <p style="margin:10px 0 6px" data-t="solo"></p>
 <div id="solo"></div>
@@ -87,9 +90,9 @@ const TXT={
     remove:'Izbriši',sure:'Dotakni se še enkrat za izbris',edit:'Uredi',changed:'spremenjeno',full:'Shranjevanje ni uspelo.',how:'Kako deluje',next:'Naprej',back:'Nazaj',skip:'Preskoči',start:'Začni',install:'Namesti aplikacijo',
     welcome:'Dobrodošli',later:'Pozneje lahko vse spremeniš z ⚙︎.',
     pages:[['Izberi ton',['Dotakni se <b>ključa</b> za izbiro tonalitete.','Noto <b>povleci</b> gor ali dol.','Dotakni se stolpca za seznam tonov, tudi z višaji in nižaji.','<b>▼ Nižje</b> in <b>▲ Višje</b> premakneta ves akord za polton.','<b>Pesmi</b>: shrani intonacijo z imenom in oznakami ter pripravi spored.']],
-      ['Poslušaj',['<b>Zaigraj akord</b>: vsi izbrani glasovi skupaj.','<b>Glasovi drug za drugim</b>: vsak posebej, nato akord.','Spodaj poslušaš samo en glas.','Pod <b>Kdo poje</b> izklopiš glas, ki ne poje.']],
+      ['Poslušaj',['<b>Zaigraj akord</b>: vsi izbrani glasovi skupaj.','<b>Zadrži akord</b>: zveni, dokler ga ne ustaviš.','<b>Glasovi drug za drugim</b>: vsak posebej, nato akord.','Spodaj poslušaš samo en glas.','Pod <b>Kdo poje</b> izklopiš glas, ki ne poje.']],
       ['Imej jo pri roki',['<b>iPhone, iPad</b>: v Safariju Deli → Dodaj na začetni zaslon.','<b>Android</b>: v meniju Chroma → Namesti aplikacijo.','<b>Računalnik</b>: v Chromu ali Edgeu ikona za namestitev v naslovni vrstici.','Po namestitvi deluje tudi brez povezave.']]],
-    msound:'Zvok',mpitch:'Uglasitev tona La',sounds:{organ:'Orgle',piano:'Klavir',flute:'Flavta',strings:'Godala'},down:'▼ Nižje',up:'▲ Višje',limit:'Dlje ne gre.',app:'uGlas',staff:'Notni zapis s toni štirih glasov',help:'<b>Ključ</b>: tonaliteta. Noto <b>povleci</b> ali se je dotakni.',
+    hold:'Zadrži akord',stop:'■ Ustavi',awake:'Zaslon naj ostane prižgan',awakeNo:'Telefon trenutno ne dovoli, da zaslon ostane prižgan.',msound:'Zvok',mpitch:'Uglasitev tona La',sounds:{organ:'Orgle',piano:'Klavir',flute:'Flavta',strings:'Godala'},down:'▼ Nižje',up:'▲ Višje',limit:'Dlje ne gre.',app:'uGlas',staff:'Notni zapis s toni štirih glasov',help:'<b>Ključ</b>: tonaliteta. Noto <b>povleci</b> ali se je dotakni.',
     who:'Kdo poje v akordu:',chord:'▶ Zaigraj akord',seq:'▶ Glasovi drug za drugim, nato akord',solo:'Poslušaj samo en glas:',
     voice:['Bas','Tenor','Alt','Sopran'],major:'Durove tonalitete',minor:'Molove tonalitete',note:v=>'Ton za '+v.toLowerCase()+' (od najnižjega do najvišjega)',
     close:'Zapri',none:'Izberi vsaj en glas.',blocked:'Telefon je blokiral zvok',key:'Izberi tonaliteto',change:'Spremeni ton',mlang:'Jezik',mnotes:'Imena not'},
@@ -101,9 +104,9 @@ const TXT={
     remove:'Elimina',sure:'Tocca ancora per eliminare',edit:'Modifica',changed:'modificato',full:'Salvataggio non riuscito.',how:'Come funziona',next:'Avanti',back:'Indietro',skip:'Salta',start:'Inizia',install:"Installa l'app",
     welcome:'Benvenuti',later:'Potrai cambiare tutto più tardi con ⚙︎.',
     pages:[['Scegli la nota',['Tocca la <b>chiave</b> per scegliere la tonalità.','<b>Trascina</b> una nota su o giù.','Tocca la colonna di una voce per l’elenco delle note, anche con diesis e bemolle.','<b>▼ Più basso</b> e <b>▲ Più alto</b> spostano tutto l’accordo di un semitono.','<b>Canti</b>: salva l’intonazione con un nome e delle etichette, e prepara le scalette.']],
-      ['Ascolta',["<b>Suona l'accordo</b>: tutte le voci scelte insieme.","<b>Una voce dopo l'altra</b>: prima da sole, poi l'accordo.",'In fondo ascolti una voce sola.','In <b>Chi suona</b> spegni una voce che non canta.']],
+      ['Ascolta',["<b>Suona l'accordo</b>: tutte le voci scelte insieme.","<b>Tieni l'accordo</b>: suona finché non lo fermi.","<b>Una voce dopo l'altra</b>: prima da sole, poi l'accordo.",'In fondo ascolti una voce sola.','In <b>Chi suona</b> spegni una voce che non canta.']],
       ['Tienila a portata di mano',['<b>iPhone, iPad</b>: in Safari, Condividi → Aggiungi alla schermata Home.','<b>Android</b>: dal menu di Chrome → Installa app.','<b>Computer</b>: in Chrome o Edge, icona di installazione nella barra degli indirizzi.','Una volta installata funziona anche senza rete.']]],
-    msound:'Suono',mpitch:'Accordatura del La',sounds:{organ:'Organo',piano:'Pianoforte',flute:'Flauto',strings:'Archi'},down:'▼ Più basso',up:'▲ Più alto',limit:'Oltre non si può andare.',app:'uGlas',staff:'Spartito con le note delle quattro voci',help:'<b>Chiave</b>: tonalità. <b>Trascina</b> una nota o toccala.',
+    hold:"Tieni l'accordo",stop:'■ Ferma',awake:'Tieni lo schermo acceso',awakeNo:'In questo momento il telefono non permette di tenere acceso lo schermo.',msound:'Suono',mpitch:'Accordatura del La',sounds:{organ:'Organo',piano:'Pianoforte',flute:'Flauto',strings:'Archi'},down:'▼ Più basso',up:'▲ Più alto',limit:'Oltre non si può andare.',app:'uGlas',staff:'Spartito con le note delle quattro voci',help:'<b>Chiave</b>: tonalità. <b>Trascina</b> una nota o toccala.',
     who:"Chi suona nell'accordo:",chord:"▶ Suona l'accordo",seq:"▶ Una voce dopo l'altra, poi l'accordo",solo:'Ascolta una voce sola:',
     voice:['Bassi','Tenori','Contralti','Soprani'],major:'Tonalità maggiori',minor:'Tonalità minori',note:v=>'Nota per i '+v.toLowerCase()+" (dal grave all'acuto)",
     close:'Chiudi',none:'Scegli almeno una voce.',blocked:'Il telefono ha bloccato il suono',key:'Scegli la tonalità',change:'Cambia la nota',mlang:'Lingua',mnotes:'Nomi delle note'}
@@ -115,6 +118,7 @@ let notation='solfa';try{if(localStorage.getItem('coro-note')==='letters')notati
 const L=['Do','Re','Mi','Fa','Sol','La','Si'],NAT=[0,2,4,5,7,9,11],SG={'-1':'♭',0:'',1:'♯'};
 const COL=['#8a5a14','#1f7a4d','#2a6fd0','#c0304a'];
 const BASE=[18,22,26,30]; // nota più grave proposta per ogni voce
+const LOWEST=-6,HIGHEST=22; // estensione di ogni voce, in semitoni da BASE: comprende tutto ciò che si può trascinare
 const SH=[3,0,4,1,5,2,6],FL=[6,2,5,1,4,0,3];
 const SHPOS=[[38,24],[35,21],[39,25],[36,22],[33,19],[37,23],[34,20]],FLPOS=[[34,20],[37,23],[33,19],[36,22],[32,18],[35,21],[31,17]];
 const $=id=>document.getElementById(id),VH=266; // altezza del disegno
@@ -175,8 +179,8 @@ function shift(s){
     return [d,a];
   });
   // stessa estensione dell'elenco delle note
-  if(n.some((x,i)=>{const off=midi(x)-midi([BASE[i],0]);return off<-3||off>19})){$('msg').textContent=T().limit;return}
-  st={...st,k,n};save();$('msg').textContent='';draw();
+  if(n.some((x,i)=>{const off=midi(x)-midi([BASE[i],0]);return off<LOWEST||off>HIGHEST})){$('msg').textContent=T().limit;return}
+  st={...st,k,n};save();$('msg').textContent='';draw();if(holding)hold();
 }
 $('down').onclick=()=>shift(-1);
 $('up').onclick=()=>shift(1);
@@ -204,13 +208,13 @@ function draw(){
     if(playing===i||(playing===4&&st.on[i]))h+=`<rect x="${x-w/2}" y="20" width="${w}" height="238" rx="8" fill="${COL[i]}" opacity=".18"/>`;
     for(let d=lo-2;d>=n[0];d-=2)h+=`<path d="M${x-13} ${f(d)}h26" stroke="currentColor"/>`;
     for(let d=lo+10;d<=n[0];d+=2)h+=`<path d="M${x-13} ${f(d)}h26" stroke="currentColor"/>`;
-    h+=`<ellipse cx="${x}" cy="${y}" rx="9" ry="6.5" transform="rotate(-20 ${x} ${y})" fill="${COL[i]}"/>`;
+    h+=`<ellipse cx="${x}" cy="${y}" rx="9" ry="6.5" transform="rotate(-20 ${x} ${y})" fill="var(--v${i})"/>`;
     if(n[1]!==keyAcc(k,n[0]%7))h+=`<text x="${x-12}" y="${y+7}" font-size="21" text-anchor="end" fill="currentColor">${SG[n[1]]||'♮'}</text>`;
-    h+=`<g text-anchor="middle" fill="${COL[i]}"><text x="${x}" y="236" font-size="24" font-weight="700">${nname(n)}</text><text x="${x}" y="256" font-size="13">${T().voice[i]}</text></g></g>
+    h+=`<g text-anchor="middle" fill="var(--v${i})"><text x="${x}" y="236" font-size="24" font-weight="700">${nname(n)}</text><text x="${x}" y="256" font-size="13">${T().voice[i]}</text></g></g>
     <rect data-pick="${i}" tabindex="0" role="button" aria-label="${T().change}: ${T().voice[i]}, ${nname(n)}" x="${x-w/2}" y="20" width="${w}" height="238" fill="transparent"/>`;
   });
   $('staff').innerHTML=h;
-  $('title').textContent=keyName(k,st.minor);
+  $('title').textContent=keyName(k,st.minor);$('hold').textContent=holding?T().stop:T().hold;
   const song=songs.find(c=>c.id===st.song);
   if(song)$('hint').textContent='♫ '+song.name+(differs(song)?' ('+T().changed+')':'');
   else $('hint').innerHTML=T().help;
@@ -238,34 +242,74 @@ const SUONI={
 const PITCHES=[415,430,432,435,440,442,443,444,466];
 let pitch=440;try{const x=+localStorage.getItem('coro-la');if(PITCHES.includes(x))pitch=x}catch{}
 let timbre='organ';try{const x=localStorage.getItem('coro-suono');if(SUONI[x])timbre=x}catch{}
-function wav(notes){ // notes: [nota, inizio, durata]
-  const len=Math.ceil((Math.max(...notes.map(x=>x[1]+x[2]))+.05)*RATE),mix=new Float32Array(len);
+// steady: durata in secondi di un pezzo che si ripete senza stacchi (ogni onda vi sta un numero intero di volte)
+function mix(notes,len,steady=0){ // notes: [nota, inizio, durata]
+  const out=new Float32Array(len),fit=x=>steady?Math.round(x*steady)/steady:x;
   const {parts,attack,release,vib=0}=SUONI[timbre];
   notes.forEach(([n,at,dur])=>{
-    const f=pitch*2**((midi(n)-69)/12),first=Math.round(at*RATE),N=Math.floor(dur*RATE);
+    const f=fit(pitch*2**((midi(n)-69)/12)),first=Math.round(at*RATE),N=Math.floor(dur*RATE);
+    const waves=parts.map(([m,g,fade=0])=>[m,g,fade,2*Math.PI*fit(m*f)]);
     for(let i=0;i<N&&first+i<len;i++){
-      const t=i/RATE,env=Math.max(0,Math.min(1,t/attack,(dur-t)/release));
+      const t=i/RATE,env=steady?1:Math.max(0,Math.min(1,t/attack,(dur-t)/release));
       const wave=vib*f/5*Math.sin(2*Math.PI*5*t); // vibrato a 5 Hz
-      let v=0;for(const [m,g,fade=0] of parts)v+=g*Math.exp(-fade*t)*Math.sin(m*(2*Math.PI*f*t+wave));
-      mix[first+i]+=v*env;
+      let v=0;for(const [m,g,fade,w] of waves)v+=g*Math.exp(-fade*t)*Math.sin(w*t+m*wave);
+      out[first+i]+=v*env;
     }
   });
-  const peak=mix.reduce((m,v)=>Math.max(m,Math.abs(v)),1e-6),d=new DataView(new ArrayBuffer(44+len*2));
+  return out;
+}
+function encode(body,times=1){
+  const {attack,release}=SUONI[timbre],one=body.length,len=one*times;
+  const peak=body.reduce((m,v)=>Math.max(m,Math.abs(v)),1e-6),d=new DataView(new ArrayBuffer(44+len*2));
   const str=(o,t)=>[...t].forEach((c,i)=>d.setUint8(o+i,c.charCodeAt(0)));
   str(0,'RIFF');d.setUint32(4,36+len*2,true);str(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);
   d.setUint32(24,RATE,true);d.setUint32(28,RATE*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);str(36,'data');d.setUint32(40,len*2,true);
-  mix.forEach((v,i)=>d.setInt16(44+i*2,v/peak*30000,true));
+  for(let i=0;i<len;i++){
+    const env=times>1?Math.min(1,i/RATE/attack,(len-i)/RATE/release):1;
+    d.setInt16(44+i*2,body[i%one]/peak*30000*env,true);
+  }
   return new Blob([d.buffer],{type:'audio/wav'});
 }
-function sound(notes,marks){
-  timers.forEach(clearTimeout);timers=[];playing=-1;draw();
-  player.pause();if(url)URL.revokeObjectURL(url);
-  url=URL.createObjectURL(wav(notes));player.src=url;
+const wav=notes=>encode(mix(notes,Math.ceil((Math.max(...notes.map(x=>x[1]+x[2]))+.05)*RATE)));
+// accordo tenuto: due minuti che poi ricominciano; il pianoforte si spegne da solo, quindi ribatte ogni 4 secondi
+function heldWav(notes){
+  const dies=SUONI[timbre].parts[0][2]>0,sec=dies?4:10;
+  return encode(mix(notes.map(n=>[n,0,sec]),sec*RATE,dies?0:sec),120/sec);
+}
+let holding=false;
+function quiet(){
+  timers.forEach(clearTimeout);timers=[];playing=-1;holding=false;
+  player.pause();player.loop=false;player.volume=1;
+}
+function start(blob,marks,held=false){
+  quiet();holding=held;draw();
+  if(url)URL.revokeObjectURL(url);
+  url=URL.createObjectURL(blob);player.src=url;player.loop=held;
   $('msg').textContent='';
   player.play().then(()=>{
+    if(held&&!holding)return; // fermato nel frattempo
     marks.forEach(([ms,i])=>timers.push(setTimeout(()=>{playing=i;draw()},ms)));
-  }).catch(e=>{if(e.name!=='AbortError')$('msg').textContent=T().blocked+' ('+e.name+').'});
+  }).catch(e=>{
+    if(e.name==='AbortError')return;
+    quiet();draw();$('msg').textContent=T().blocked+' ('+e.name+').';
+  });
 }
+const sound=(notes,marks)=>start(wav(notes),marks);
+function hold(){
+  const v=chosen();
+  if(!v.length){quiet();draw();$('msg').textContent=T().none;return}
+  start(heldWav(v.map(i=>st.n[i])),[[0,4]],true);
+}
+// si spegne in un decimo di secondo, per non sentire uno scatto
+function stopHold(){
+  timers.forEach(clearTimeout);holding=false;playing=-1;draw();
+  timers=[.6,.3,.1,0].map((v,i)=>setTimeout(()=>{player.volume=v;if(!v)quiet()},i*30));
+}
+$('hold').onclick=()=>holding?stopHold():hold();
+// fermato da fuori: schermata di blocco, telefonata, cuffie
+player.onpause=()=>{if(holding&&player.paused){quiet();draw()}};
+// dopo una modifica: l'accordo tenuto continua con le note nuove, altrimenti si sente solo la nota cambiata
+const heard=i=>holding?hold():sound([[st.n[i],0,2]],[[0,i],[2000,-1]]);
 const chosen=()=>[0,1,2,3].filter(i=>st.on[i]);
 function together(){
   const v=chosen();
@@ -290,7 +334,7 @@ function drawWho(){
 [3,2,1,0].forEach(i=>{
   const b=document.createElement('button');b.dataset.i=i;
   b.style.cssText=`border:2px solid ${COL[i]};font-weight:600`;
-  b.onclick=()=>{st.on[i]=!st.on[i];save();$('msg').textContent='';drawWho();draw()};
+  b.onclick=()=>{st.on[i]=!st.on[i];save();$('msg').textContent='';drawWho();draw();if(holding)hold()};
   $('who').append(b);
 });
 
@@ -317,11 +361,11 @@ function pick(what){
   if(what==='key'){
     [false,true].forEach(minor=>group(minor?T().minor:T().major,
       [0,1,2,3,4,5,6,-1,-2,-3,-4,-5].map(k=>[keyName(k,minor,true),st.k===k&&st.minor===minor,
-        ()=>{st={...st,k,minor,n:chordNotes(k,minor)}}])));
+        ()=>{st={...st,k,minor,n:chordNotes(k,minor)};if(holding)hold()}])));
   }else{
     const i=+what,items=[];
     const low=midi([BASE[i],0]);
-    for(let d=BASE[i]-3;d<=BASE[i]+12;d++){
+    for(let d=BASE[i]-4;d<=BASE[i]+13;d++){
       const l=d%7,a=keyAcc(st.k,l);
       // la nota come in chiave, poi le sue alterazioni
       [a,...[-1,0,1].filter(x=>x!==a)].forEach(x=>items.push([d,x]));
@@ -330,12 +374,12 @@ function pick(what){
     const best=new Map();
     items.forEach(n=>{
       const m=midi(n),score=n[1]===keyAcc(st.k,n[0]%7)?0:n[1]===0?1:n[1]===(st.k<0?-1:1)?2:3;
-      if(m<low-3||m>low+19)return;
+      if(m<low+LOWEST||m>low+HIGHEST)return;
       if(!best.has(m)||score<best.get(m)[1])best.set(m,[n,score]);
     });
     group(T().note(T().voice[i]),[...best.keys()].sort((a,b)=>a-b).map(m=>{
       const n=best.get(m)[0];
-      return [octName(n),midi(st.n[i])===m,()=>{st.n[i]=n;sound([[n,0,2]],[[0,i],[2000,-1]])}];
+      return [octName(n),midi(st.n[i])===m,()=>{st.n[i]=n;heard(i)}];
     }));
   }
   const c=document.createElement('button');c.textContent=T().close;c.style.width='100%';c.onclick=()=>dlg.close();dlg.append(c);
@@ -353,8 +397,8 @@ $('staff').onpointerdown=e=>{
   drag={i:+p,y:e.clientY,d,moved:false,scale};
 };
 // l'ascolto va sull'elemento toccato, che riceve gli eventi anche dopo che il disegno è stato rifatto
-const hold=e=>e.preventDefault();
-$('staff').addEventListener('touchstart',e=>{if(drag)e.target.addEventListener('touchmove',hold,{passive:false})},{passive:true});
+const noScroll=e=>e.preventDefault();
+$('staff').addEventListener('touchstart',e=>{if(drag)e.target.addEventListener('touchmove',noScroll,{passive:false})},{passive:true});
 $('staff').onpointermove=e=>{
   if(!drag)return;
   const dy=(e.clientY-drag.y)*drag.scale;
@@ -366,10 +410,10 @@ $('staff').onpointermove=e=>{
   if(d!==st.n[drag.i][0]){st.n[drag.i]=[d,keyAcc(st.k,d%7)];draw()}
 };
 $('staff').onpointerup=()=>{
-  if(drag?.moved){const i=drag.i;save();sound([[st.n[i],0,2]],[[0,i],[2000,-1]])}
+  if(drag?.moved){const i=drag.i;save();heard(i)}
   drag=null;
 };
-$('staff').onpointercancel=()=>{drag=null;save()};
+$('staff').onpointercancel=()=>{if(drag?.moved&&holding)hold();drag=null;save()};
 $('staff').onclick=e=>{const p=e.target.dataset.pick;if(p!==undefined)pick(p)};
 $('staff').onkeydown=e=>{const p=e.target.dataset.pick;if(p!==undefined&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(p)}};
 dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
@@ -405,10 +449,16 @@ const storeSongs=list=>{
 const storeSets=list=>{
   try{localStorage.setItem('coro-scalette',JSON.stringify(list))}catch{$('msg').textContent=T().full;box.close();return}
   sets=list;
+  // la scaletta in corso resta sul canto aperto anche se cambia l'ordine o ne sparisce uno
+  const ids=sets.find(x=>x.id===st.set)?.songs;
+  if(st.set===undefined||ids?.[st.pos]===st.song)return;
+  const at=(ids??[]).map((id,i)=>id===st.song?i:-1).filter(i=>i>=0).sort((a,b)=>Math.abs(a-st.pos)-Math.abs(b-st.pos))[0];
+  if(at===undefined){delete st.set;delete st.pos}else st.pos=at;
+  save();
 };
 // apre un canto; con una scaletta, ricorda a che punto siamo
 function openSong(c,set,pos){
-  timers.forEach(clearTimeout);timers=[];playing=-1;player.pause();
+  quiet();
   st={...tone(c),song:c.id,...(set?{set:set.id,pos}:{})};
   save();$('msg').textContent='';drawWho();draw();
 }
@@ -509,7 +559,6 @@ function editSet(e){
     const data={id:e?.id??Date.now().toString(36),name:name.value.trim(),songs:ids};
     storeSets(e?sets.map(x=>x.id===e.id?data:x):[...sets,data]);
     if(!box.open)return;
-    if(st.set===data.id&&ids[st.pos]!==st.song){const at=ids.indexOf(st.song);if(at>=0)st.pos=at;else{delete st.set;delete st.pos}save()}
     draw();showSongs();
   };
   form.onsubmit=ev=>{
@@ -760,8 +809,24 @@ $('help').onclick=()=>{page=0;showIntro()};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e});
 // scelto il suono, si sente subito l'accordo
 PITCHES.forEach(x=>$('pitch').append(el('option',{value:x,textContent:x+' Hz'})));$('pitch').value=pitch;
-$('pitch').onchange=()=>{pitch=+$('pitch').value;try{localStorage.setItem('coro-la',pitch)}catch{}together()};
-$('timbre').onchange=()=>{timbre=$('timbre').value;try{localStorage.setItem('coro-suono',timbre)}catch{}together()};
+$('pitch').onchange=()=>{pitch=+$('pitch').value;try{localStorage.setItem('coro-la',pitch)}catch{}holding?hold():together()};
+$('timbre').onchange=()=>{timbre=$('timbre').value;try{localStorage.setItem('coro-suono',timbre)}catch{}holding?hold():together()};
+// schermo sempre acceso, solo se richiesto; il telefono lo annulla quando si esce dall'app, quindi si richiede al ritorno
+let awake=false,lock=null;try{awake=localStorage.getItem('coro-schermo')==='1'}catch{}
+async function keepAwake(tell){
+  if(!awake){lock?.release();lock=null;return}
+  if(document.visibilityState!=='visible'||(lock&&!lock.released))return;
+  try{
+    const x=await navigator.wakeLock.request('screen');
+    if(awake&&(!lock||lock.released))lock=x;else x.release();
+  }catch{if(tell&&awake)$('msg').textContent=T().awakeNo}
+}
+if('wakeLock' in navigator){
+  $('awakeRow').hidden=false;$('awake').checked=awake;
+  $('awake').onchange=()=>{awake=$('awake').checked;try{localStorage.setItem('coro-schermo',awake?'1':'0')}catch{}$('msg').textContent='';keepAwake(true)};
+  document.addEventListener('visibilitychange',()=>keepAwake());
+  keepAwake();
+}
 translate();
 try{if(!localStorage.getItem('coro-intro'))showIntro()}catch{}
 if(!intro.open)openLink();

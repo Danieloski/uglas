@@ -6,7 +6,9 @@ self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
   const url=new URL(e.request.url);
   if(e.request.method!=='GET'||url.origin!==location.origin)return;
-  const key=e.request.mode==='navigate'?'./':e.request;
+  // solo la pagina dell'app va sotto './': aprire un'icona da sola non deve prenderne il posto
+  const home=new URL('./',location.href).pathname,page=e.request.mode==='navigate'&&(url.pathname===home||url.pathname===home+'index.html');
+  const key=page?'./':e.request;
   const cache=caches.open(CACHE);
   const fresh=cache.then(c=>fetch(e.request).then(async res=>{if(res.ok)await c.put(key,res.clone());return res}));
   e.waitUntil(fresh.catch(()=>{}));
