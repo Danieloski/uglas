@@ -35,7 +35,7 @@ h2{font-size:1.05rem;margin:4px 0 8px}
 #hold{margin-top:8px;font-weight:600;border:2px solid var(--acc)}
 #help{flex:1 1 100%;min-height:44px;font-size:1rem}
 #intro p,#intro ul{text-align:left;margin:0 0 12px}#intro ul{padding-left:20px}#intro li{margin-bottom:8px}
-#intro h2{text-align:center}#intro .two{margin-bottom:12px}#intro .two .on{background:var(--acc);color:var(--on)}
+#intro h2{text-align:center}#intro .two{margin-bottom:12px}#intro .two button:last-child:nth-child(odd){grid-column:1/-1}#intro .two .on{background:var(--acc);color:var(--on)}
 #intro .main{margin:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #songs h2{text-align:center}#songs label{display:block;margin-bottom:10px;font-size:.9rem}
@@ -58,7 +58,7 @@ button:disabled{opacity:.35;cursor:default}
 <main>
 <div style="position:relative"><button id="gear" aria-expanded="false" aria-controls="menu" style="position:absolute;right:0;top:0;width:44px;min-height:44px;font-size:1.4rem;line-height:1">⚙︎</button><button id="list" data-t="songs" style="position:absolute;left:0;top:0;min-height:44px;font-size:.85rem;padding:0 8px"></button><h1 id="title"></h1></div>
 <div id="menu" hidden>
-<label><span data-t="mlang"></span><select id="lang"><option value="sl">Slovenščina</option><option value="it">Italiano</option></select></label>
+<label><span data-t="mlang"></span><select id="lang"><option value="sl">Slovenščina</option><option value="zam">Slov. (zamejstvo)</option><option value="it">Italiano</option></select></label>
 <label><span data-t="mnotes"></span><select id="notes"><option value="solfa">Do Re Mi</option><option value="letters">C D E</option></select></label>
 <label><span data-t="msound"></span><select id="timbre"><option value="organ"></option><option value="piano"></option><option value="flute"></option><option value="strings"></option></select></label>
 <label><span data-t="mpitch"></span><select id="pitch"></select></label>
@@ -111,8 +111,10 @@ const TXT={
     voice:['Bassi','Tenori','Contralti','Soprani'],major:'Tonalità maggiori',minor:'Tonalità minori',note:v=>'Nota per i '+v.toLowerCase()+" (dal grave all'acuto)",
     close:'Chiudi',none:'Scegli almeno una voce.',blocked:'Il telefono ha bloccato il suono',key:'Scegli la tonalità',change:'Cambia la nota',mlang:'Lingua',mnotes:'Nomi delle note'}
 };
-let lang=navigator.language?.startsWith('it')?'it':'sl';try{const x=localStorage.getItem('coro-lingua');if(x==='it'||x==='sl')lang=x}catch{}
-const T=()=>TXT[lang];
+// sloveno d'oltreconfine (zamejci): testi sloveni, tonalità dette all'italiana
+TXT.zam={...TXT.sl,major:'Tonalitete maggiore',minor:'Tonalitete minore'};
+let lang=navigator.language?.startsWith('it')?'it':'sl';try{const x=localStorage.getItem('coro-lingua');if(Object.hasOwn(TXT,x??''))lang=x}catch{}
+const T=()=>TXT[lang],locale=()=>lang==='it'?'it':'sl';
 // nomi delle note, indipendenti dalla lingua: do re mi oppure C D E
 let notation='solfa';try{if(localStorage.getItem('coro-note')==='letters')notation='letters'}catch{}
 const L=['Do','Re','Mi','Fa','Sol','La','Si'],NAT=[0,2,4,5,7,9,11],SG={'-1':'♭',0:'',1:'♯'};
@@ -418,11 +420,11 @@ $('staff').onclick=e=>{const p=e.target.dataset.pick;if(p!==undefined)pick(p)};
 $('staff').onkeydown=e=>{const p=e.target.dataset.pick;if(p!==undefined&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(p)}};
 dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
 function translate(){
-  document.documentElement.lang=lang;
+  document.documentElement.lang=locale();
   document.title=T().app;$('staff').setAttribute('aria-label',T().staff);
   document.querySelectorAll('[data-t]').forEach(e=>e.innerHTML=T()[e.dataset.t]);
   document.querySelectorAll('[data-solo]').forEach(b=>b.textContent='▶ '+T().voice[b.dataset.solo]);
-  $('gear').setAttribute('aria-label',lang==='sl'?'Nastavitve':'Impostazioni');
+  $('gear').setAttribute('aria-label',locale()==='sl'?'Nastavitve':'Impostazioni');
   $('lang').value=lang;$('notes').value=notation;
   [...$('timbre').options].forEach(o=>o.textContent=T().sounds[o.value]);$('timbre').value=timbre;$('msg').textContent='';
   drawWho();draw();
@@ -494,7 +496,7 @@ function showSongs(){
     box.append(chips);
   }
   if(!songs.length)box.append(el('p',{textContent:T().empty}));
-  const shown=songs.filter(c=>!filter||c.tags.some(x=>x.toLowerCase()===filter)).sort((a,b)=>a.name.localeCompare(b.name,lang));
+  const shown=songs.filter(c=>!filter||c.tags.some(x=>x.toLowerCase()===filter)).sort((a,b)=>a.name.localeCompare(b.name,locale()));
   shown.forEach(c=>{
       const row=el('div',{className:'song'});
       const load=button(c.name,()=>{openSong(c);box.close()});
@@ -511,7 +513,7 @@ function showSets(){
   const add=button(T().newSet,()=>editSet(),'main');add.disabled=!songs.length;
   box.append(tabs(),add);
   if(!sets.length)box.append(el('p',{textContent:songs.length?T().noSets:T().needSongs}));
-  [...sets].sort((a,b)=>a.name.localeCompare(b.name,lang)).forEach(e=>{
+  [...sets].sort((a,b)=>a.name.localeCompare(b.name,locale())).forEach(e=>{
     const row=el('div',{className:'song'}),start=button(e.name,()=>{goTo(e,0);box.close()}),edit=button('✎',()=>editSet(e));
     start.disabled=!e.songs.length;
     start.append(el('small',{textContent:T().count(e.songs.length)}));
@@ -542,7 +544,7 @@ function editSet(e){
   const ol=el('ol',{}),add=el('select',{}),ask=el('div',{});ask.setAttribute('role','status');
   label.append(name);name.oninput=()=>{ask.textContent=''};
   add.setAttribute('aria-label',T().addSong);
-  add.append(el('option',{value:'',textContent:T().addSong}),...[...songs].sort((a,b)=>a.name.localeCompare(b.name,lang)).map(c=>el('option',{value:c.id,textContent:c.name+' · '+about(c)})));
+  add.append(el('option',{value:'',textContent:T().addSong}),...[...songs].sort((a,b)=>a.name.localeCompare(b.name,locale())).map(c=>el('option',{value:c.id,textContent:c.name+' · '+about(c)})));
   add.onchange=()=>{if(add.value){ids.push(add.value);add.value='';ask.textContent='';list()}};
   const list=()=>{
     ol.textContent='';
@@ -786,7 +788,7 @@ function showIntro(){
   const t=T(),last=t.pages.length;
   intro.append(el('h2',{id:'intro-title',textContent:page?t.pages[page-1][0]:t.welcome}));
   if(!page){
-    choice(t.mlang,[['sl','Slovenščina'],['it','Italiano']],lang,setLang);
+    choice(t.mlang,[['sl','Slovenščina'],['it','Italiano'],['zam','Slovenščina (zamejstvo)']],lang,setLang);
     choice(t.mnotes,[['solfa','Do Re Mi'],['letters','C D E']],notation,setNotation);
     intro.append(el('p',{textContent:t.later}));
   }else{
