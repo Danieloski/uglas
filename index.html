@@ -42,6 +42,11 @@ h2{font-size:1.05rem;margin:4px 0 8px}
 #songs div[role=status]:not(:empty){margin-bottom:10px}
 #songs .wide{width:100%;margin-top:8px}#songs p:empty{display:none}#songs .main{margin:0 0 10px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips button{min-height:40px;font-size:.85rem;padding:0 12px;border-radius:20px}.chips .on{background:var(--acc);color:var(--on)}
+#nav{display:flex;gap:6px;margin:4px 0 8px}#nav[hidden]{display:none}#nav button{width:56px;min-height:48px}#nav #here{flex:1;min-width:0;padding:2px 8px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#nav small{display:block;opacity:.75}
+button:disabled{opacity:.35;cursor:default}
+#songs ol{list-style:none;margin:0 0 8px;padding:0}#songs ol li{display:flex;gap:4px;align-items:center;margin-bottom:6px}#songs ol span{flex:1;min-width:0;overflow-wrap:anywhere}#songs ol button{width:42px;min-height:44px}
+#songs .two .on{background:var(--acc);color:var(--on)}
+.song.now button:first-child{border:2px solid var(--acc)}
 .song{display:flex;gap:6px;margin-bottom:6px}.song button:first-child{flex:1;min-width:0;text-align:left;padding:6px 10px;overflow-wrap:anywhere}.song button:last-child{width:50px}
 .song small{display:block;font-size:.8rem;opacity:.75}
 #solo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#solo button{font-size:.8rem;padding:0 2px}
@@ -58,6 +63,7 @@ h2{font-size:1.05rem;margin:4px 0 8px}
 <button id="help" data-t="how"></button>
 </div>
 <p id="hint" data-t="help"></p>
+<div id="nav" hidden><button id="prev">◀</button><button id="here"></button><button id="next">▶</button></div>
 <svg id="staff" viewBox="0 0 360 266" aria-label="Spartito con le note delle quattro voci"></svg>
 <div class="two" style="margin-top:8px"><button id="down" data-t="down"></button><button id="up" data-t="up"></button></div>
 <p id="msg" role="status" style="color:var(--acc);margin:0"></p>
@@ -73,24 +79,28 @@ h2{font-size:1.05rem;margin:4px 0 8px}
 <dialog id="intro" aria-labelledby="intro-title"></dialog>
 <script>
 const TXT={
-  sl:{both:'Obdrži obe',swap:'Zamenjaj',exists:'Pesem s tem imenom že obstaja.',update:'Posodobi',another:'Shrani kot novo pesem',anyway:'Vseeno shrani',confirm:'Potrdi',share:'Deli s povezavo',copied:'Povezava je kopirana.',copy:'Kopiraj to povezavo:',paste:'Dodaj iz povezave',pasteHere:'Prilepi prejeto povezavo',
+  sl:{sets:'Sporedi',newSet:'+ Nov spored',setName:'Ime sporeda',noSets:'Ni še shranjenih sporedov.',needSongs:'Najprej shrani kakšno pesem.',addSong:'Dodaj pesem …',needOne:'Dodaj vsaj eno pesem.',
+    setExists:'Spored s tem imenom že obstaja.',count:n=>n+(n===1?' pesem':' pesmi'),leave:'Zapusti spored',prev:'Prejšnja pesem',following:'Naslednja pesem',up1:'Premakni gor',down1:'Premakni dol',drop:'Odstrani',
+    files:'Uvoz in izvoz',exportAll:'Izvozi vse v datoteko',importFile:'Uvozi iz datoteke',badFile:'Datoteka ni veljavna.',exported:'Izvoženo',both:'Obdrži obe',swap:'Zamenjaj',exists:'Pesem s tem imenom že obstaja.',update:'Posodobi',another:'Shrani kot novo pesem',anyway:'Vseeno shrani',confirm:'Potrdi',share:'Deli s povezavo',copied:'Povezava je kopirana.',copy:'Kopiraj to povezavo:',paste:'Dodaj iz povezave',pasteHere:'Prilepi prejeto povezavo',
     bad:'Povezava ni veljavna.',got:'Prejete pesmi',addAll:'Dodaj na seznam',have:'že na seznamu',go:'Naprej',songs:'Pesmi',add:'+ Shrani to intonacijo',empty:'Ni še shranjenih pesmi.',all:'Vse',name:'Ime pesmi',tags:'Oznake (ločene z vejico)',
     ideas:['Advent','Božič','Post','Velika noč','Vstop','Darovanje','Obhajilo','Sklep'],save:'Shrani',cancel:'Prekliči',replace:'Zamenjaj tone s trenutnimi',
     remove:'Izbriši',sure:'Dotakni se še enkrat za izbris',edit:'Uredi',changed:'spremenjeno',full:'Shranjevanje ni uspelo.',how:'Kako deluje',next:'Naprej',back:'Nazaj',skip:'Preskoči',start:'Začni',install:'Namesti aplikacijo',
     welcome:'Dobrodošli',later:'Pozneje lahko vse spremeniš z ⚙︎.',
-    pages:[['Izberi ton',['Dotakni se <b>ključa</b> za izbiro tonalitete.','Noto <b>povleci</b> gor ali dol.','Dotakni se stolpca za seznam tonov, tudi z višaji in nižaji.','<b>▼ Nižje</b> in <b>▲ Višje</b> premakneta ves akord za polton.','<b>Pesmi</b>: shrani intonacijo z imenom in oznakami.']],
+    pages:[['Izberi ton',['Dotakni se <b>ključa</b> za izbiro tonalitete.','Noto <b>povleci</b> gor ali dol.','Dotakni se stolpca za seznam tonov, tudi z višaji in nižaji.','<b>▼ Nižje</b> in <b>▲ Višje</b> premakneta ves akord za polton.','<b>Pesmi</b>: shrani intonacijo z imenom in oznakami ter pripravi spored.']],
       ['Poslušaj',['<b>Zaigraj akord</b>: vsi izbrani glasovi skupaj.','<b>Glasovi drug za drugim</b>: vsak posebej, nato akord.','Spodaj poslušaš samo en glas.','Pod <b>Kdo poje</b> izklopiš glas, ki ne poje.']],
       ['Imej jo pri roki',['<b>iPhone, iPad</b>: v Safariju Deli → Dodaj na začetni zaslon.','<b>Android</b>: v meniju Chroma → Namesti aplikacijo.','<b>Računalnik</b>: v Chromu ali Edgeu ikona za namestitev v naslovni vrstici.','Po namestitvi deluje tudi brez povezave.']]],
     msound:'Zvok',mpitch:'Uglasitev tona La',sounds:{organ:'Orgle',piano:'Klavir',flute:'Flavta',strings:'Godala'},down:'▼ Nižje',up:'▲ Višje',limit:'Dlje ne gre.',app:'uGlas',staff:'Notni zapis s toni štirih glasov',help:'<b>Ključ</b>: tonaliteta. Noto <b>povleci</b> ali se je dotakni.',
     who:'Kdo poje v akordu:',chord:'▶ Zaigraj akord',seq:'▶ Glasovi drug za drugim, nato akord',solo:'Poslušaj samo en glas:',
     voice:['Bas','Tenor','Alt','Sopran'],major:'Durove tonalitete',minor:'Molove tonalitete',note:v=>'Ton za '+v.toLowerCase()+' (od najnižjega do najvišjega)',
     close:'Zapri',none:'Izberi vsaj en glas.',blocked:'Telefon je blokiral zvok',key:'Izberi tonaliteto',change:'Spremeni ton',mlang:'Jezik',mnotes:'Imena not'},
-  it:{both:'Tieni entrambi',swap:'Sostituisci',exists:'Esiste già un canto con questo nome.',update:'Aggiorna',another:'Salva come nuovo canto',anyway:'Salva comunque',confirm:'Conferma',share:'Condividi con un link',copied:'Link copiato.',copy:'Copia questo link:',paste:'Aggiungi da un link',pasteHere:'Incolla il link ricevuto',
+  it:{sets:'Scalette',newSet:'+ Nuova scaletta',setName:'Nome della scaletta',noSets:'Nessuna scaletta salvata.',needSongs:'Prima salva qualche canto.',addSong:'Aggiungi un canto…',needOne:'Aggiungi almeno un canto.',
+    setExists:'Esiste già una scaletta con questo nome.',count:n=>n+(n===1?' canto':' canti'),leave:'Esci dalla scaletta',prev:'Canto precedente',following:'Canto successivo',up1:'Sposta su',down1:'Sposta giù',drop:'Togli',
+    files:'Importa ed esporta',exportAll:'Esporta tutto in un file',importFile:'Importa da un file',badFile:'Il file non è valido.',exported:'Esportato',both:'Tieni entrambi',swap:'Sostituisci',exists:'Esiste già un canto con questo nome.',update:'Aggiorna',another:'Salva come nuovo canto',anyway:'Salva comunque',confirm:'Conferma',share:'Condividi con un link',copied:'Link copiato.',copy:'Copia questo link:',paste:'Aggiungi da un link',pasteHere:'Incolla il link ricevuto',
     bad:'Il link non è valido.',got:'Canti ricevuti',addAll:'Aggiungi alla lista',have:'già nella lista',go:'Avanti',songs:'Canti',add:'+ Salva questa intonazione',empty:'Nessun canto salvato.',all:'Tutti',name:'Nome del canto',tags:'Etichette (separate da virgola)',
     ideas:['Avvento','Natale','Quaresima','Pasqua','Ingresso','Offertorio','Comunione','Finale'],save:'Salva',cancel:'Annulla',replace:"Sostituisci le note con quelle attuali",
     remove:'Elimina',sure:'Tocca ancora per eliminare',edit:'Modifica',changed:'modificato',full:'Salvataggio non riuscito.',how:'Come funziona',next:'Avanti',back:'Indietro',skip:'Salta',start:'Inizia',install:"Installa l'app",
     welcome:'Benvenuti',later:'Potrai cambiare tutto più tardi con ⚙︎.',
-    pages:[['Scegli la nota',['Tocca la <b>chiave</b> per scegliere la tonalità.','<b>Trascina</b> una nota su o giù.','Tocca la colonna di una voce per l’elenco delle note, anche con diesis e bemolle.','<b>▼ Più basso</b> e <b>▲ Più alto</b> spostano tutto l’accordo di un semitono.','<b>Canti</b>: salva l’intonazione con un nome e delle etichette.']],
+    pages:[['Scegli la nota',['Tocca la <b>chiave</b> per scegliere la tonalità.','<b>Trascina</b> una nota su o giù.','Tocca la colonna di una voce per l’elenco delle note, anche con diesis e bemolle.','<b>▼ Più basso</b> e <b>▲ Più alto</b> spostano tutto l’accordo di un semitono.','<b>Canti</b>: salva l’intonazione con un nome e delle etichette, e prepara le scalette.']],
       ['Ascolta',["<b>Suona l'accordo</b>: tutte le voci scelte insieme.","<b>Una voce dopo l'altra</b>: prima da sole, poi l'accordo.",'In fondo ascolti una voce sola.','In <b>Chi suona</b> spegni una voce che non canta.']],
       ['Tienila a portata di mano',['<b>iPhone, iPad</b>: in Safari, Condividi → Aggiungi alla schermata Home.','<b>Android</b>: dal menu di Chrome → Installa app.','<b>Computer</b>: in Chrome o Edge, icona di installazione nella barra degli indirizzi.','Una volta installata funziona anche senza rete.']]],
     msound:'Suono',mpitch:'Accordatura del La',sounds:{organ:'Organo',piano:'Pianoforte',flute:'Flauto',strings:'Archi'},down:'▼ Più basso',up:'▲ Più alto',limit:'Oltre non si può andare.',app:'uGlas',staff:'Spartito con le note delle quattro voci',help:'<b>Chiave</b>: tonalità. <b>Trascina</b> una nota o toccala.',
@@ -145,6 +155,10 @@ const save=()=>{try{localStorage.setItem('coro-semplice',JSON.stringify(st))}cat
 
 // canti salvati: {id,name,tags,k,minor,n,on}
 let songs=[];try{const x=JSON.parse(localStorage.getItem('coro-canti'));if(Array.isArray(x))songs=x.filter(c=>c?.n?.length===4)}catch{}
+// scalette: {id,name,songs:[id dei canti, in ordine]}
+let sets=[];try{const x=JSON.parse(localStorage.getItem('coro-scalette'));if(Array.isArray(x))sets=x.filter(e=>Array.isArray(e?.songs))}catch{}
+// scaletta in corso, finché il canto aperto è quello previsto
+const running=()=>{const e=sets.find(x=>x.id===st.set);return e&&e.songs[st.pos]===st.song?e:null};
 
 const midi=([d,a])=>12*(Math.floor(d/7)+1)+NAT[d%7]+a;
 const nname=([d,a])=>spellName(d%7,a);
@@ -200,6 +214,14 @@ function draw(){
   const song=songs.find(c=>c.id===st.song);
   if(song)$('hint').textContent='♫ '+song.name+(differs(song)?' ('+T().changed+')':'');
   else $('hint').innerHTML=T().help;
+  const set=running();
+  $('hint').hidden=!!set;$('nav').hidden=!set;
+  if(set){
+    $('here').textContent=song.name+(differs(song)?' ('+T().changed+')':'');
+    $('here').append(el('small',{textContent:set.name+' · '+(st.pos+1)+'/'+set.songs.length}));
+    $('prev').disabled=st.pos===0;$('next').disabled=st.pos===set.songs.length-1;
+    $('prev').setAttribute('aria-label',T().prev);$('next').setAttribute('aria-label',T().following);
+  }
 }
 
 // il suono è un file WAV creato al momento: suona come un normale audio del telefono
@@ -295,7 +317,7 @@ function pick(what){
   if(what==='key'){
     [false,true].forEach(minor=>group(minor?T().minor:T().major,
       [0,1,2,3,4,5,6,-1,-2,-3,-4,-5].map(k=>[keyName(k,minor,true),st.k===k&&st.minor===minor,
-        ()=>{st={k,minor,n:chordNotes(k,minor),on:st.on,song:st.song}}])));
+        ()=>{st={...st,k,minor,n:chordNotes(k,minor)}}])));
   }else{
     const i=+what,items=[];
     const low=midi([BASE[i],0]);
@@ -380,17 +402,39 @@ const storeSongs=list=>{
   try{localStorage.setItem('coro-canti',JSON.stringify(list))}catch{$('msg').textContent=T().full;box.close();return}
   songs=list;
 };
+const storeSets=list=>{
+  try{localStorage.setItem('coro-scalette',JSON.stringify(list))}catch{$('msg').textContent=T().full;box.close();return}
+  sets=list;
+};
+// apre un canto; con una scaletta, ricorda a che punto siamo
+function openSong(c,set,pos){
+  timers.forEach(clearTimeout);timers=[];playing=-1;player.pause();
+  st={...tone(c),song:c.id,...(set?{set:set.id,pos}:{})};
+  save();$('msg').textContent='';drawWho();draw();
+}
+const goTo=(set,pos)=>{const c=songs.find(x=>x.id===set.songs[pos]);if(c)openSong(c,set,pos)};
+$('prev').onclick=()=>{const e=running();if(e)goTo(e,st.pos-1)};
+$('next').onclick=()=>{const e=running();if(e)goTo(e,st.pos+1)};
 const splitTags=text=>{
   const seen=new Map();
   text.split(',').map(x=>x.trim()).filter(Boolean).forEach(x=>{if(!seen.has(x.toLowerCase()))seen.set(x.toLowerCase(),x)});
   return [...seen.values()];
 };
 const button=(textContent,onclick,className='')=>el('button',{type:'button',textContent,onclick,className});
+let view='songs';
+function tabs(){
+  const row=el('div',{className:'two',style:'margin-bottom:10px'});
+  [['songs',T().songs],['sets',T().sets]].forEach(([v,label])=>{
+    const b=button(label,()=>{view=v;showSongs()},view===v?'on':'');b.setAttribute('aria-pressed',view===v);row.append(b);
+  });
+  return row;
+}
 function showSongs(){
+  if(view==='sets'){showSets();return}
   box.textContent='';
   const used=splitTags(songs.flatMap(c=>c.tags).join(','));
   if(!used.some(x=>x.toLowerCase()===filter))filter='';
-  box.append(el('h2',{textContent:T().songs}),button(T().add,()=>editSong(),'main'));
+  box.append(tabs(),button(T().add,()=>editSong(),'main'));
   if(used.length){
     const chips=el('div',{className:'chips'});
     ['',...used].forEach(tag=>{
@@ -403,14 +447,89 @@ function showSongs(){
   const shown=songs.filter(c=>!filter||c.tags.some(x=>x.toLowerCase()===filter)).sort((a,b)=>a.name.localeCompare(b.name,lang));
   shown.forEach(c=>{
       const row=el('div',{className:'song'});
-      const load=button(c.name,()=>{st={...tone(c),song:c.id};save();$('msg').textContent='';drawWho();draw();box.close()});
+      const load=button(c.name,()=>{openSong(c);box.close()});
       load.append(el('small',{textContent:about(c)}));
       const edit=button('✎',()=>editSong(c));edit.setAttribute('aria-label',T().edit+': '+c.name);
       row.append(load,edit);box.append(row);
     });
   if(shown.length)box.append(...shareButton(shown));
-  box.append(button(T().paste,pasteLink,'wide'),button(T().close,()=>box.close(),'wide'));
+  box.append(button(T().files,showFiles,'wide'),button(T().close,()=>box.close(),'wide'));
   if(!box.open)box.showModal();
+}
+function showSets(){
+  box.textContent='';
+  const add=button(T().newSet,()=>editSet(),'main');add.disabled=!songs.length;
+  box.append(tabs(),add);
+  if(!sets.length)box.append(el('p',{textContent:songs.length?T().noSets:T().needSongs}));
+  [...sets].sort((a,b)=>a.name.localeCompare(b.name,lang)).forEach(e=>{
+    const row=el('div',{className:'song'}),start=button(e.name,()=>{goTo(e,0);box.close()}),edit=button('✎',()=>editSet(e));
+    start.disabled=!e.songs.length;
+    start.append(el('small',{textContent:T().count(e.songs.length)}));
+    edit.setAttribute('aria-label',T().edit+': '+e.name);
+    row.append(start,edit);box.append(row);
+  });
+  box.append(button(T().files,showFiles,'wide'),button(T().close,()=>box.close(),'wide'));
+  if(!box.open)box.showModal();
+}
+// scaletta in corso: si salta a un canto o si esce
+function showRunning(){
+  const e=running();if(!e)return;
+  box.textContent='';box.append(el('h2',{textContent:e.name}));
+  e.songs.forEach((id,i)=>{
+    const c=songs.find(x=>x.id===id);if(!c)return;
+    const row=el('div',{className:'song'+(i===st.pos?' now':'')}),b=button((i+1)+'. '+c.name,()=>{goTo(e,i);box.close()});
+    if(i===st.pos)b.setAttribute('aria-current','true');
+    b.append(el('small',{textContent:about(c)}));row.append(b);box.append(row);
+  });
+  box.append(button(T().leave,()=>{delete st.set;delete st.pos;save();draw();box.close()},'wide'),button(T().close,()=>box.close(),'wide'));
+  box.showModal();
+}
+$('here').onclick=showRunning;
+function editSet(e){
+  box.textContent='';
+  const form=el('form',{}),name=el('input',{type:'text',required:true,maxLength:60,value:e?.name??''}),label=el('label',{textContent:T().setName});
+  let ids=(e?.songs??[]).filter(id=>songs.some(c=>c.id===id));
+  const ol=el('ol',{}),add=el('select',{}),ask=el('div',{});ask.setAttribute('role','status');
+  label.append(name);name.oninput=()=>{ask.textContent=''};
+  add.setAttribute('aria-label',T().addSong);
+  add.append(el('option',{value:'',textContent:T().addSong}),...[...songs].sort((a,b)=>a.name.localeCompare(b.name,lang)).map(c=>el('option',{value:c.id,textContent:c.name+' · '+about(c)})));
+  add.onchange=()=>{if(add.value){ids.push(add.value);add.value='';ask.textContent='';list()}};
+  const list=()=>{
+    ol.textContent='';
+    ids.forEach((id,i)=>{
+      const c=songs.find(x=>x.id===id),li=el('li',{}),swap=(a,b)=>()=>{[ids[a],ids[b]]=[ids[b],ids[a]];list()};
+      const up=button('▲',swap(i,i-1)),down=button('▼',swap(i,i+1)),drop=button('✕',()=>{ids.splice(i,1);list()});
+      up.disabled=i===0;down.disabled=i===ids.length-1;
+      [[up,T().up1],[down,T().down1],[drop,T().drop]].forEach(([b,t])=>b.setAttribute('aria-label',t+': '+c.name));
+      li.append(el('span',{textContent:(i+1)+'. '+c.name}),up,down,drop);ol.append(li);
+    });
+  };
+  form.append(el('h2',{textContent:e?e.name:T().sets}),label,ol,add,ask,el('button',{className:'main',textContent:T().save,style:'margin-top:10px'}));
+  const finish=()=>{
+    const data={id:e?.id??Date.now().toString(36),name:name.value.trim(),songs:ids};
+    storeSets(e?sets.map(x=>x.id===e.id?data:x):[...sets,data]);
+    if(!box.open)return;
+    if(st.set===data.id&&ids[st.pos]!==st.song){const at=ids.indexOf(st.song);if(at>=0)st.pos=at;else{delete st.set;delete st.pos}save()}
+    draw();showSongs();
+  };
+  form.onsubmit=ev=>{
+    ev.preventDefault();ask.textContent='';
+    if(!name.value.trim()){name.value='';name.reportValidity();return}
+    if(!ids.length){ask.append(el('p',{textContent:T().needOne}));return}
+    if((!e||plain(e.name)!==plain(name.value))&&sets.some(x=>x.id!==e?.id&&plain(x.name)===plain(name.value))){
+      ask.append(el('p',{textContent:T().setExists}),button(T().anyway,finish,'wide'));ask.scrollIntoView({block:'nearest'});return;
+    }
+    finish();
+  };
+  if(e){
+    const del=button(T().remove,()=>{
+      if(del.textContent!==T().sure){del.textContent=T().sure;return}
+      storeSets(sets.filter(x=>x.id!==e.id));draw();if(box.open)showSongs();
+    },'wide');
+    form.append(...shareButton(songs.filter(c=>e.songs.includes(c.id)),[e]),del);
+  }
+  form.append(button(T().cancel,showSongs,'wide'));
+  box.append(form);list();box.scrollTop=0;
 }
 function editSong(c){
   box.textContent='';
@@ -439,7 +558,10 @@ function editSong(c){
       const data={id,name:name.value.trim(),tags:!c&&target&&!entered.length?target.tags:entered,...tone(fromNow?st:c)};
       storeSongs(target?songs.map(x=>x.id===id?data:x):[...songs,data]);
       if(!box.open)return; // salvataggio non riuscito
-      if(fromNow){st.song=id;save()}
+      if(fromNow){
+        if(st.song!==id){delete st.set;delete st.pos}
+        st.song=id;save();
+      }
       filter='';draw();showSongs();
     };
     const twins=namesakes(name.value,c?.id);
@@ -452,34 +574,74 @@ function editSong(c){
   if(c){
     const del=button(T().remove,()=>{
       if(del.textContent!==T().sure){del.textContent=T().sure;return}
-      storeSongs(songs.filter(x=>x.id!==c.id));draw();if(box.open)showSongs();
+      storeSongs(songs.filter(x=>x.id!==c.id));if(!box.open)return;
+      if(sets.some(x=>x.songs.includes(c.id)))storeSets(sets.map(x=>({...x,songs:x.songs.filter(id=>id!==c.id)})));
+      draw();if(box.open)showSongs();
     },'wide');
     form.append(...shareButton([c]),del);
   }
   form.append(button(T().cancel,showSongs,'wide'));
   box.append(form);mark();box.scrollTop=0;
 }
-$('list').onclick=showSongs;
+$('list').onclick=()=>showSongs();
 
 // condivisione: i canti stanno dentro il link, dopo #canti=, e non passano da nessun server
 const HOME=location.protocol.startsWith('http')?location.origin+location.pathname:'https://danieloski.github.io/uglas/';
-const makeLink=list=>{
-  const bytes=new TextEncoder().encode(JSON.stringify(list.map(c=>[c.name,c.tags,c.k,c.minor?1:0,c.n,c.on.map(Number)])));
+// solo canti: elenco semplice; con scalette: {c:canti, s:[[nome,[posizione dei canti nell'elenco]]]}
+const pack=(list,setList)=>{
+  const c=list.map(x=>[x.name,x.tags,x.k,x.minor?1:0,x.n,x.on.map(Number)]),at=new Map(list.map((x,i)=>[x.id,i]));
+  return setList.length?{c,s:setList.map(e=>[e.name,e.songs.map(id=>at.get(id)).filter(i=>i!==undefined)])}:c;
+};
+const makeLink=(list,setList=[])=>{
+  const bytes=new TextEncoder().encode(JSON.stringify(pack(list,setList)));
   return HOME+'#canti='+btoa(Array.from(bytes,b=>String.fromCharCode(b)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 };
-// legge un link e controlla ogni valore; null se non è valido
+// controlla ogni valore ricevuto; null se qualcosa non va
+function unpack(data){
+  try{
+    const list=Array.isArray(data)?data:data.c,setList=Array.isArray(data)?[]:data.s;
+    const good=list.length>0&&list.length<=5000&&list.every(([name,tags,k,,n,on])=>
+      typeof name==='string'&&name.trim()&&Array.isArray(tags)&&tags.every(x=>typeof x==='string')&&Number.isInteger(k)&&k>=-5&&k<=6
+      &&n.length===4&&n.every(([d,a],i)=>Number.isInteger(d)&&d>=BASE[i]-5&&d<=BASE[i]+14&&[-1,0,1].includes(a))&&on.length===4)
+      &&setList.length<=1000&&setList.every(([name,at])=>typeof name==='string'&&name.trim()&&Array.isArray(at)&&at.length<=500&&at.every(i=>Number.isInteger(i)&&i>=0&&i<list.length));
+    return good?{
+      songs:list.map(([name,tags,k,minor,n,on])=>({name:name.trim().slice(0,60),tags:splitTags(tags.join(',').slice(0,120)),k,minor:!!minor,n:n.map(([d,a])=>[d,a]),on:on.map(Boolean)})),
+      sets:setList.map(([name,at])=>({name:name.trim().slice(0,60),at:[...at]}))
+    }:null;
+  }catch{return null}
+}
 function readLink(text){
   try{
     const code=text.match(/#canti=([\w-]+)/)[1];
-    const list=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
-    const good=list.length>0&&list.length<=500&&list.every(([name,tags,k,,n,on])=>
-      typeof name==='string'&&name.trim()&&Array.isArray(tags)&&tags.every(x=>typeof x==='string')&&Number.isInteger(k)&&k>=-5&&k<=6
-      &&n.length===4&&n.every(([d,a],i)=>Number.isInteger(d)&&d>=BASE[i]-5&&d<=BASE[i]+14&&[-1,0,1].includes(a))&&on.length===4);
-    return good?list.map(([name,tags,k,minor,n,on])=>({name:name.trim().slice(0,60),tags:splitTags(tags.join(',').slice(0,120)),k,minor:!!minor,n:n.map(([d,a])=>[d,a]),on:on.map(Boolean)})):null;
+    return unpack(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))));
   }catch{return null}
 }
-async function shareSongs(list,note){
-  const url=makeLink(list);
+// file con tutti i canti e tutte le scalette, anche come copia di sicurezza
+async function exportFile(note){
+  const day=new Date(),name='uGlas-'+[day.getFullYear(),day.getMonth()+1,day.getDate()].map(x=>String(x).padStart(2,'0')).join('-')+'.json';
+  const all=pack(songs,sets),file=new File([JSON.stringify({app:'uGlas',c:all.c??all,s:all.s??[]})],name,{type:'application/json'});
+  // sul telefono si apre il menu di condivisione, altrimenti il file viene scaricato
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){
+    try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}
+  }
+  const href=URL.createObjectURL(file),a=el('a',{href,download:name});
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),60000);
+  note.textContent=T().exported+': '+name;
+}
+function showFiles(){
+  box.textContent='';
+  const note=el('p',{}),input=el('input',{type:'file',accept:'.json,application/json,text/plain',hidden:true});
+  note.setAttribute('role','status');
+  input.onchange=async()=>{
+    let data=null;try{data=unpack(JSON.parse(await input.files[0].text()))}catch{}
+    input.value='';
+    if(data)receive(data);else note.textContent=T().badFile;
+  };
+  const save=button(T().exportAll,()=>exportFile(note),'wide');save.disabled=!songs.length;
+  box.append(el('h2',{textContent:T().files}),save,button(T().importFile,()=>input.click(),'wide'),button(T().paste,pasteLink,'wide'),input,note,button(T().back,showSongs,'wide'));
+}
+async function shareSongs(list,setList,note){
+  const url=makeLink(list,setList);
   if(navigator.share){
     try{await navigator.share({title:'uGlas',url});return}catch(e){if(e.name==='AbortError')return}
   }
@@ -489,46 +651,64 @@ async function shareSongs(list,note){
     note.textContent=T().copy;note.append(field);field.select();
   }
 }
-const shareButton=list=>{
+const shareButton=(list,setList=[])=>{
   const note=el('p',{});note.setAttribute('role','status');
-  return [button(T().share,()=>shareSongs(list,note),'wide'),note];
+  return [button(T().share,()=>shareSongs(list,setList,note),'wide'),note];
 };
 function pasteLink(){
   box.textContent='';
   const form=el('form',{}),field=el('input',{type:'text',required:true}),label=el('label',{textContent:T().pasteHere}),note=el('p',{});
   note.setAttribute('role','status');label.append(field);
-  form.append(el('h2',{textContent:T().paste}),label,note,el('button',{className:'main',textContent:T().go}),button(T().cancel,showSongs,'wide'));
+  form.append(el('h2',{textContent:T().paste}),label,note,el('button',{className:'main',textContent:T().go}),button(T().cancel,showFiles,'wide'));
   form.onsubmit=e=>{e.preventDefault();const list=readLink(field.value);if(list)receive(list);else note.textContent=T().bad};
   box.append(form);field.focus();
 }
 // mostra i canti ricevuti e li aggiunge solo dopo la conferma; quelli esistenti cambiano solo se si sceglie di sostituirli
-function receive(list){
-  const key=c=>JSON.stringify([plain(c.name),c.tags.map(x=>x.toLowerCase()).sort(),tone(c)]),known=new Set(songs.map(key));
-  const fresh=list.filter(c=>!known.has(key(c))&&known.add(key(c))),choices=new Map();
+function receive({songs:list,sets:setList}){
+  const key=c=>JSON.stringify([plain(c.name),c.tags.map(x=>x.toLowerCase()).sort(),tone(c)]);
+  const keys=list.map(key),idOf=new Map(songs.map(c=>[key(c),c.id])),seen=new Set(idOf.keys());
+  const fresh=list.filter((c,i)=>!seen.has(keys[i])&&seen.add(keys[i])),choices=new Map();
+  // stessa scaletta: stesso nome e stessi canti nello stesso ordine
+  const setKey=(name,songKeys)=>JSON.stringify([plain(name),songKeys]),localKey=new Map(songs.map(c=>[c.id,key(c)]));
+  const seenSets=new Set(sets.map(e=>setKey(e.name,e.songs.map(id=>localKey.get(id)))));
+  const freshSets=setList.filter(e=>{const x=setKey(e.name,e.at.map(i=>keys[i]));return !seenSets.has(x)&&seenSets.add(x)});
   box.textContent='';
-  const ul=el('ul',{});
-  list.forEach(c=>{
-    const isNew=fresh.includes(c),li=el('li',{textContent:c.name+' · '+about(c)+(isNew?'':' ('+T().have+')')}),twins=isNew?namesakes(c.name):[];
-    if(twins.length){
-      const pick=el('select',{});pick.setAttribute('aria-label',c.name);
-      pick.append(el('option',{value:'',textContent:T().both}),...twins.map(x=>el('option',{value:x.id,textContent:T().swap+': '+about(x)})));
-      choices.set(c,pick);li.append(pick);
+  const line=(item,text,isNew,twins,describe)=>{
+    const li=el('li',{textContent:text+(isNew?'':' ('+T().have+')')});
+    if(isNew&&twins.length){
+      const pick=el('select',{});pick.setAttribute('aria-label',item.name);
+      pick.append(el('option',{value:'',textContent:T().both}),...twins.map(x=>el('option',{value:x.id,textContent:T().swap+': '+describe(x)})));
+      choices.set(item,pick);li.append(pick);
     }
-    ul.append(li);
-  });
+    return li;
+  };
+  // un canto già presente e ricevuto uguale non si può sostituire con un altro
+  const ul=el('ul',{});
+  list.forEach(c=>ul.append(line(c,c.name+' · '+about(c),fresh.includes(c),namesakes(c.name).filter(x=>!keys.includes(localKey.get(x.id))),about)));
   box.append(el('h2',{textContent:T().got}),ul);
-  if(fresh.length)box.append(button((choices.size?T().confirm:T().addAll)+' ('+fresh.length+')',()=>{
-    const stamp=Date.now().toString(36),next=[...songs],replaced=new Set();
-    fresh.forEach((c,i)=>{
-      const id=choices.get(c)?.value,at=next.findIndex(x=>x.id===id);
-      if(id&&at>=0&&!replaced.has(id)){next[at]={id,...c};replaced.add(id)}
-      else next.push({id:stamp+'-'+i,...c});
-    });
-    storeSongs(next);
+  if(setList.length){
+    const ul2=el('ul',{});
+    setList.forEach(e=>ul2.append(line(e,e.name+' · '+T().count(e.at.length),freshSets.includes(e),sets.filter(x=>plain(x.name)===plain(e.name)),x=>T().count(x.songs.length))));
+    box.append(el('h2',{textContent:T().sets}),ul2);
+  }
+  const total=fresh.length+freshSets.length;
+  if(total)box.append(button((choices.size?T().confirm:T().addAll)+' ('+total+')',()=>{
+    const stamp=Date.now().toString(36),put=(now,items,tag,make)=>{
+      const next=[...now],replaced=new Set();
+      items.forEach((item,i)=>{
+        const id=choices.get(item)?.value,at=next.findIndex(x=>x.id===id);
+        if(id&&at>=0&&!replaced.has(id)){next[at]=make(item,id);replaced.add(id)}
+        else next.push(make(item,stamp+tag+i));
+      });
+      return next;
+    };
+    storeSongs(put(songs,fresh,'-',(c,id)=>{idOf.set(key(c),id);return {id,...c}}));
     if(!box.open)return;
-    filter='';draw();showSongs();
+    if(freshSets.length)storeSets(put(sets,freshSets,'-s',(e,id)=>({id,name:e.name,songs:e.at.map(i=>idOf.get(keys[i]))})));
+    if(!box.open)return;
+    filter='';view=setList.length?'sets':'songs';draw();showSongs();
   },'main'));
-  box.append(button(fresh.length?T().cancel:T().close,()=>box.close(),'wide'));
+  box.append(button(total?T().cancel:T().close,()=>box.close(),'wide'));
   if(!box.open)box.showModal();
   box.scrollTop=0;
 }
