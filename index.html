@@ -51,6 +51,8 @@ button:disabled{opacity:.35;cursor:default}
 .song.now button:first-child{border:2px solid var(--acc)}
 .song{display:flex;gap:6px;margin-bottom:6px}.song button:first-child{flex:1;min-width:0;text-align:left;padding:6px 10px;overflow-wrap:anywhere}.song button:last-child{width:50px}
 .song small{display:block;font-size:.8rem;opacity:.75}
+#heard{margin:8px 0 4px;font-size:.9rem}#heard.moved{color:var(--acc);font-weight:600}
+#tones{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}#tones button{min-height:44px;padding:0;font-size:.95rem}#tones .on{background:var(--acc);color:var(--on)}
 #solo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#solo button{font-size:.8rem;padding:0 2px}
 </style>
 </head>
@@ -74,6 +76,8 @@ button:disabled{opacity:.35;cursor:default}
 <div id="who" class="two"></div>
 <div class="two"><button id="chord" class="main" data-t="chord"></button><button id="hold"></button></div>
 <button id="go" data-t="seq"></button>
+<p id="heard" role="status"></p>
+<div id="tones"></div>
 <p style="margin:10px 0 6px" data-t="solo"></p>
 <div id="solo"></div>
 </main>
@@ -90,9 +94,9 @@ const TXT={
     remove:'Izbriši',sure:'Dotakni se še enkrat za izbris',edit:'Uredi',changed:'spremenjeno',full:'Shranjevanje ni uspelo.',how:'Kako deluje',next:'Naprej',back:'Nazaj',skip:'Preskoči',start:'Začni',install:'Namesti aplikacijo',
     welcome:'Dobrodošli',later:'Pozneje lahko vse spremeniš z ⚙︎.',
     pages:[['Izberi ton',['Dotakni se <b>ključa</b> za izbiro tonalitete.','Noto <b>povleci</b> gor ali dol.','Dotakni se stolpca za seznam tonov, tudi z višaji in nižaji.','<b>▼ Nižje</b> in <b>▲ Višje</b> premakneta ves akord za polton.','<b>Pesmi</b>: shrani intonacijo z imenom in oznakami ter pripravi spored.']],
-      ['Poslušaj',['<b>Zaigraj akord</b>: vsi izbrani glasovi skupaj.','<b>Zadrži akord</b>: zveni, dokler ga ne ustaviš.','<b>Glasovi drug za drugim</b>: vsak posebej, nato akord.','Spodaj poslušaš samo en glas.','Pod <b>Kdo poje</b> izklopiš glas, ki ne poje.']],
+      ['Poslušaj',['<b>Zaigraj akord</b>: vsi izbrani glasovi skupaj.','<b>Zadrži akord</b>: zveni, dokler ga ne ustaviš.','<b>Glasovi drug za drugim</b>: vsak posebej, nato akord.','Gumbi od <b>−1½</b> do <b>+1½</b>: zveni nižje ali višje za toliko tonov, zapis ostane enak.','Spodaj poslušaš samo en glas.','Pod <b>Kdo poje</b> izklopiš glas, ki ne poje.']],
       ['Imej jo pri roki',['<b>iPhone, iPad</b>: v Safariju Deli → Dodaj na začetni zaslon.','<b>Android</b>: v meniju Chroma → Namesti aplikacijo.','<b>Računalnik</b>: v Chromu ali Edgeu ikona za namestitev v naslovni vrstici.','Po namestitvi deluje tudi brez povezave.']]],
-    hold:'Zadrži akord',stop:'■ Ustavi',awake:'Zaslon naj ostane prižgan',awakeNo:'Telefon trenutno ne dovoli, da zaslon ostane prižgan.',msound:'Zvok',mpitch:'Uglasitev tona La',sounds:{organ:'Orgle',piano:'Klavir',flute:'Flavta',strings:'Godala'},down:'▼ Nižje',up:'▲ Višje',limit:'Dlje ne gre.',app:'uGlas',staff:'Notni zapis s toni štirih glasov',help:'<b>Ključ</b>: tonaliteta. Noto <b>povleci</b> ali se je dotakni.',
+    written:'Zveni, kot je zapisano',moved:(n,key)=>'Zveni '+['pol tona','cel ton','poldrugi ton'][Math.abs(n)-1]+(n<0?' nižje: ':' višje: ')+key,hold:'Zadrži akord',stop:'■ Ustavi',awake:'Zaslon naj ostane prižgan',awakeNo:'Telefon trenutno ne dovoli, da zaslon ostane prižgan.',msound:'Zvok',mpitch:'Uglasitev tona La',sounds:{organ:'Orgle',piano:'Klavir',flute:'Flavta',strings:'Godala'},down:'▼ Nižje',up:'▲ Višje',limit:'Dlje ne gre.',app:'uGlas',staff:'Notni zapis s toni štirih glasov',help:'<b>Ključ</b>: tonaliteta. Noto <b>povleci</b> ali se je dotakni.',
     who:'Kdo poje v akordu:',chord:'▶ Zaigraj akord',seq:'▶ Glasovi drug za drugim, nato akord',solo:'Poslušaj samo en glas:',
     voice:['Bas','Tenor','Alt','Sopran'],major:'Durove tonalitete',minor:'Molove tonalitete',note:v=>'Ton za '+v.toLowerCase()+' (od najnižjega do najvišjega)',
     close:'Zapri',none:'Izberi vsaj en glas.',blocked:'Telefon je blokiral zvok',key:'Izberi tonaliteto',change:'Spremeni ton',mlang:'Jezik',mnotes:'Imena not'},
@@ -104,9 +108,9 @@ const TXT={
     remove:'Elimina',sure:'Tocca ancora per eliminare',edit:'Modifica',changed:'modificato',full:'Salvataggio non riuscito.',how:'Come funziona',next:'Avanti',back:'Indietro',skip:'Salta',start:'Inizia',install:"Installa l'app",
     welcome:'Benvenuti',later:'Potrai cambiare tutto più tardi con ⚙︎.',
     pages:[['Scegli la nota',['Tocca la <b>chiave</b> per scegliere la tonalità.','<b>Trascina</b> una nota su o giù.','Tocca la colonna di una voce per l’elenco delle note, anche con diesis e bemolle.','<b>▼ Più basso</b> e <b>▲ Più alto</b> spostano tutto l’accordo di un semitono.','<b>Canti</b>: salva l’intonazione con un nome e delle etichette, e prepara le scalette.']],
-      ['Ascolta',["<b>Suona l'accordo</b>: tutte le voci scelte insieme.","<b>Tieni l'accordo</b>: suona finché non lo fermi.","<b>Una voce dopo l'altra</b>: prima da sole, poi l'accordo.",'In fondo ascolti una voce sola.','In <b>Chi suona</b> spegni una voce che non canta.']],
+      ['Ascolta',["<b>Suona l'accordo</b>: tutte le voci scelte insieme.","<b>Tieni l'accordo</b>: suona finché non lo fermi.","<b>Una voce dopo l'altra</b>: prima da sole, poi l'accordo.",'Pulsanti da <b>−1½</b> a <b>+1½</b>: suona più basso o più alto di quei toni, lo spartito non cambia.','In fondo ascolti una voce sola.','In <b>Chi suona</b> spegni una voce che non canta.']],
       ['Tienila a portata di mano',['<b>iPhone, iPad</b>: in Safari, Condividi → Aggiungi alla schermata Home.','<b>Android</b>: dal menu di Chrome → Installa app.','<b>Computer</b>: in Chrome o Edge, icona di installazione nella barra degli indirizzi.','Una volta installata funziona anche senza rete.']]],
-    hold:"Tieni l'accordo",stop:'■ Ferma',awake:'Tieni lo schermo acceso',awakeNo:'In questo momento il telefono non permette di tenere acceso lo schermo.',msound:'Suono',mpitch:'Accordatura del La',sounds:{organ:'Organo',piano:'Pianoforte',flute:'Flauto',strings:'Archi'},down:'▼ Più basso',up:'▲ Più alto',limit:'Oltre non si può andare.',app:'uGlas',staff:'Spartito con le note delle quattro voci',help:'<b>Chiave</b>: tonalità. <b>Trascina</b> una nota o toccala.',
+    written:'Suona come scritto',moved:(n,key)=>'Suona '+['½ tono','1 tono','1½ toni'][Math.abs(n)-1]+(n<0?' più basso: ':' più alto: ')+key,hold:"Tieni l'accordo",stop:'■ Ferma',awake:'Tieni lo schermo acceso',awakeNo:'In questo momento il telefono non permette di tenere acceso lo schermo.',msound:'Suono',mpitch:'Accordatura del La',sounds:{organ:'Organo',piano:'Pianoforte',flute:'Flauto',strings:'Archi'},down:'▼ Più basso',up:'▲ Più alto',limit:'Oltre non si può andare.',app:'uGlas',staff:'Spartito con le note delle quattro voci',help:'<b>Chiave</b>: tonalità. <b>Trascina</b> una nota o toccala.',
     who:"Chi suona nell'accordo:",chord:"▶ Suona l'accordo",seq:"▶ Una voce dopo l'altra, poi l'accordo",solo:'Ascolta una voce sola:',
     voice:['Bassi','Tenori','Contralti','Soprani'],major:'Tonalità maggiori',minor:'Tonalità minori',note:v=>'Nota per i '+v.toLowerCase()+" (dal grave all'acuto)",
     close:'Chiudi',none:'Scegli almeno una voce.',blocked:'Il telefono ha bloccato il suono',key:'Scegli la tonalità',change:'Cambia la nota',mlang:'Lingua',mnotes:'Nomi delle note'}
@@ -157,6 +161,8 @@ function chordNotes(k,minor){
 }
 let st={k:2,minor:false,n:chordNotes(2,false),on:[true,true,true,true]};
 try{const s=JSON.parse(localStorage.getItem('coro-semplice'));if(s?.n?.length===4)st={...st,...s}}catch{}
+// st.tr: semitoni in più o in meno solo nell'ascolto, da -3 a 3; lo spartito non cambia e aprendo un canto si azzera
+if(!Number.isInteger(st.tr)||Math.abs(st.tr)>3)st.tr=0;
 const save=()=>{try{localStorage.setItem('coro-semplice',JSON.stringify(st))}catch{}};
 
 // canti salvati: {id,name,tags,k,minor,n,on}
@@ -170,9 +176,10 @@ const midi=([d,a])=>12*(Math.floor(d/7)+1)+NAT[d%7]+a;
 const nname=([d,a])=>spellName(d%7,a);
 const yT=d=>100-(d-30)*6,yB=d=>190-(d-18)*6;
 
+const keyUp=(k,s)=>{k+=7*s;while(k>6)k-=12;while(k<-5)k+=12;return k};
 // sposta tonalità e note di un semitono (s = 1 o -1), mantenendo l'accordo com'è
 function shift(s){
-  let k=st.k+7*s;while(k>6)k-=12;while(k<-5)k+=12;
+  const k=keyUp(st.k,s);
   const step=(tonic(k,st.minor)-tonic(st.k,st.minor)+10)%7-3;
   const n=st.n.map(note=>{
     const m=midi(note)+s;let d=note[0]+step,a=m-midi([d,0]);
@@ -216,7 +223,7 @@ function draw(){
     <rect data-pick="${i}" tabindex="0" role="button" aria-label="${T().change}: ${T().voice[i]}, ${nname(n)}" x="${x-w/2}" y="20" width="${w}" height="238" fill="transparent"/>`;
   });
   $('staff').innerHTML=h;
-  $('title').textContent=keyName(k,st.minor);$('hold').textContent=holding?T().stop:T().hold;
+  $('title').textContent=keyName(k,st.minor);$('hold').textContent=holding?T().stop:T().hold;drawTones();
   const song=songs.find(c=>c.id===st.song);
   if(song)$('hint').textContent='♫ '+song.name+(differs(song)?' ('+T().changed+')':'');
   else $('hint').innerHTML=T().help;
@@ -249,7 +256,7 @@ function mix(notes,len,steady=0){ // notes: [nota, inizio, durata]
   const out=new Float32Array(len),fit=x=>steady?Math.round(x*steady)/steady:x;
   const {parts,attack,release,vib=0}=SUONI[timbre];
   notes.forEach(([n,at,dur])=>{
-    const f=fit(pitch*2**((midi(n)-69)/12)),first=Math.round(at*RATE),N=Math.floor(dur*RATE);
+    const f=fit(pitch*2**((midi(n)+st.tr-69)/12)),first=Math.round(at*RATE),N=Math.floor(dur*RATE);
     const waves=parts.map(([m,g,fade=0])=>[m,g,fade,2*Math.PI*fit(m*f)]);
     for(let i=0;i<N&&first+i<len;i++){
       const t=i/RATE,env=steady?1:Math.max(0,Math.min(1,t/attack,(dur-t)/release));
@@ -310,8 +317,9 @@ function stopHold(){
 $('hold').onclick=()=>holding?stopHold():hold();
 // fermato da fuori: schermata di blocco, telefonata, cuffie
 player.onpause=()=>{if(holding&&player.paused){quiet();draw()}};
-// dopo una modifica: l'accordo tenuto continua con le note nuove, altrimenti si sente solo la nota cambiata
-const heard=i=>holding?hold():sound([[st.n[i],0,2]],[[0,i],[2000,-1]]);
+// dopo una modifica: l'accordo tenuto continua con le note nuove, altrimenti si sente solo la nota cambiata;
+// una voce disattivata si sposta in silenzio
+const heard=i=>{if(!st.on[i])return;if(holding)hold();else sound([[st.n[i],0,2]],[[0,i],[2000,-1]])};
 const chosen=()=>[0,1,2,3].filter(i=>st.on[i]);
 function together(){
   const v=chosen();
@@ -326,6 +334,19 @@ $('go').onclick=()=>{
   sound([...v.map((i,j)=>[st.n[i],j*1.3,1.2]),...v.map(i=>[st.n[i],end,2.5])],
     [...v.map((i,j)=>[j*1300,i]),[end*1000,4],[(end+2.5)*1000,-1]]);
 };
+function drawTones(){
+  const text=n=>n?T().moved(n,keyName(keyUp(st.k,n),st.minor)):T().written;
+  if($('heard').textContent!==text(st.tr))$('heard').textContent=text(st.tr);
+  $('heard').className=st.tr?'moved':'';
+  [...$('tones').children].forEach((b,i)=>{
+    const on=i-3===st.tr;b.className=on?'on':'';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',text(i-3));
+  });
+}
+['−1½','−1','−½','0','+½','+1','+1½'].forEach((textContent,i)=>{
+  const b=document.createElement('button');b.textContent=textContent;
+  b.onclick=()=>{st.tr=i-3;save();draw();holding?hold():together()};
+  $('tones').append(b);
+});
 function drawWho(){
   [...$('who').children].forEach(b=>{
     const i=+b.dataset.i,on=st.on[i];
@@ -415,7 +436,7 @@ $('staff').onpointerup=()=>{
   if(drag?.moved){const i=drag.i;save();heard(i)}
   drag=null;
 };
-$('staff').onpointercancel=()=>{if(drag?.moved&&holding)hold();drag=null;save()};
+$('staff').onpointercancel=()=>{if(drag?.moved&&holding)heard(drag.i);drag=null;save()};
 $('staff').onclick=e=>{const p=e.target.dataset.pick;if(p!==undefined)pick(p)};
 $('staff').onkeydown=e=>{const p=e.target.dataset.pick;if(p!==undefined&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(p)}};
 dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
@@ -461,7 +482,7 @@ const storeSets=list=>{
 // apre un canto; con una scaletta, ricorda a che punto siamo
 function openSong(c,set,pos){
   quiet();
-  st={...tone(c),song:c.id,...(set?{set:set.id,pos}:{})};
+  st={...tone(c),tr:0,song:c.id,...(set?{set:set.id,pos}:{})};
   save();$('msg').textContent='';drawWho();draw();
 }
 const goTo=(set,pos)=>{const c=songs.find(x=>x.id===set.songs[pos]);if(c)openSong(c,set,pos)};
